@@ -1,0 +1,140 @@
+% Include this section with \input{task1} in the group's main document.
+% The main document needs \usepackage{graphicx} and \usepackage{url}.
+% Keep task1_survival.png in the same project folder as the main document.
+
+\section*{Task 1: Survival by ECOG performance group}
+
+We compared survival across three groups based on physician-rated ECOG
+performance status. Higher scores indicate greater limitations in daily
+activities. We used ECOG 0, ECOG 1, and ECOG 2+, with 63, 114, and 51
+patients, respectively. Scores 2 and 3 were combined because only one
+patient had a score of 3. This groups patients with greater limitations
+without estimating a separate survival curve from a single patient.
+
+The reformatted dataset contained one row for each of the 228 patients.
+Follow-up time was measured in days, with 165 observed deaths
+($Y=1$) and 63 right-censored observations ($Y=0$).
+All calculations and the survival plot were produced in SAS.
+
+\subsection*{Task 1(i): Estimated survival probabilities}
+
+We used the Kaplan--Meier estimator in \texttt{PROC LIFETEST}, with
+\texttt{STRATA} specifying the ECOG groups. Kaplan--Meier is suitable
+because individual event and censoring times are available. It accounts
+for right censoring and uses these times directly, without choosing
+fixed intervals as required by the actuarial life-table estimator.
+
+Figure~\ref{fig:taskone-km} shows the three curves with 95\%
+Hall--Wellner confidence bands, using the log-log transformation.
+The vertical axis gives the estimated probability of surviving beyond
+the time shown on the horizontal axis. The ECOG 0 group generally had
+the highest estimated survival, followed by ECOG 1 and ECOG 2+.
+This suggests an association between greater limitations in daily
+activities and shorter survival. Censored observations are marked
+with plus signs.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.94\linewidth]{task1_survival.png}
+    \caption{Kaplan--Meier survival curves by ECOG group with 95\%
+    Hall--Wellner confidence bands. TIME is measured in days.
+    Plus signs mark censored observations.}
+    \label{fig:taskone-km}
+\end{figure}
+
+\paragraph{Choice of confidence bands.}
+We used Hall--Wellner bands, the standard default in SAS
+\texttt{PROC LIFETEST}, to describe uncertainty over the course of
+each survival curve.\footnote{SAS Institute, \emph{SAS/STAT User's Guide},
+``PROC LIFETEST Statement.''
+\url{https://support.sas.com/documentation/cdl/en/statug/68162/HTML/default/statug_lifetest_syntax01.htm}}
+Both Hall--Wellner and equal-precision bands provide approximate
+simultaneous coverage over a specified time range. They use different
+weighting across follow-up. Equal-precision bands scale with the
+estimated standard error at each time, whereas Hall--Wellner bands
+use a different variance weighting. As a result, their widths can differ
+between early and late follow-up. We retained the standard Hall--Wellner
+choice for this overall description of survival. Equal-precision bands
+would also be a valid choice, and neither method is uniformly narrower.
+The log-log transformation keeps the confidence limits within the
+probability range.\footnote{SAS Institute, \emph{SAS/STAT User's Guide},
+``Simultaneous Confidence Intervals for Kaplan--Meier Curves.''
+\url{https://support.sas.com/documentation/cdl/en/statug/68162/HTML/default/statug_lifetest_details11.htm}}
+
+For each group, the confidence-band procedure is designed to cover the
+entire underlying survival curve over the selected range in approximately
+95\% of repeated samples. This coverage applies separately to each
+group. The shaded bands overlap at some times, so we used a formal
+test for the overall group comparison.
+
+\subsection*{Task 1(ii): Overall log-rank test}
+
+We chose one overall log-rank test because it compares survival across
+several groups while accounting for right censoring. It is particularly
+sensitive when differences in hazards are reasonably consistent over
+follow-up. We tested
+\[
+H_0: S_0(t)=S_1(t)=S_{2+}(t) \quad \mbox{for all } t,
+\]
+against the alternative that at least one survival function differs.
+We used $\alpha=0.05$ as a conventional significance level, accepting
+an approximately 5\% probability of rejecting a true null hypothesis
+under the test assumptions.
+
+SAS gave $\chi^2=18.7503$ with 2 degrees of freedom and $p<0.0001$.
+We therefore rejected $H_0$. There is evidence that survival differs
+among the three ECOG groups. The overall test does not establish which
+individual pairs differ. The curves indicate generally poorer survival
+in the higher ECOG groups.
+
+\subsection*{Task 1(iii): Median survival times}
+
+Table~\ref{tab:taskone-medians} contains the median estimates and
+95\% confidence intervals from SAS. The intervals were obtained using
+SAS's log-log transformation of the survival confidence limits.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Estimated median survival and 95\% confidence intervals.
+    All values are in days.}
+    \label{tab:taskone-medians}
+    \begin{tabular}{lrrr}
+        \hline
+        ECOG group & Median & Lower limit & Upper limit \\
+        \hline
+        ECOG 0  & 394 & 340 & 558 \\
+        ECOG 1  & 305 & 239 & 390 \\
+        ECOG 2+ & 183 & 145 & 285 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The estimated survival probability reached 50\% at 394 days for
+ECOG 0, 305 days for ECOG 1, and 183 days for ECOG 2+.
+The confidence intervals describe uncertainty about each group's
+population median. For example, the ECOG 0 median was estimated as
+394 days, with a 95\% confidence interval from 340 to 558 days.
+The median estimates follow the same pattern as the survival curves.
+
+\subsection*{Assumptions and limitations}
+
+We assumed independent patients and independent censoring within each
+ECOG group. We checked that the reformatted data contained 228 unique
+patient IDs, one record per patient, positive follow-up times, and valid
+event indicators. These checks do not establish independence between
+patients or independent censoring.
+
+Independent censoring means that, within an ECOG group, the censoring
+time is independent of the underlying survival time. Detailed reasons
+for censoring are unavailable, so this assumption cannot be verified.
+The percentages censored differed between groups (41.27\%, 27.19\%,
+and 11.76\%). Such differences alone do not show a violation, but
+health-related loss to follow-up could bias both the survival estimates
+and the comparison.
+
+The curves were generally ordered over much of follow-up, although
+this does not establish proportional hazards. Few patients remained
+under observation at late times, making tail estimates less precise.
+Task 1 does not adjust for age, sex, or other characteristics, so the
+findings describe associations with ECOG group rather than causal effects.
+
