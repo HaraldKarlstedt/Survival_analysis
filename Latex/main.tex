@@ -1,0 +1,251 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{url}
+\usepackage{hyperref}
+\title{Survival Analysis Project 1}
+\author{Harald Karlstedt, Teerth Gupta, Shima Farahani}
+\date{November 2026}
+\usepackage[style=apa, backend=biber]{biblatex}
+\DeclareLanguageMapping{english}{english-apa}
+
+\addbibresource{references.bib}
+
+\begin{document}
+
+\maketitle
+\section*{Data Presentation}
+The data set considered for analysis here is the NCCT lung cancer data set \parencite{monolix_ncctg}.
+The data set consists of survival data for \(228\) patients with lung cancer. 165 deaths were observed and 63 patients were right censored. After some preprocessing the data set consists of row wise observations for each patient with variables:
+\begin{itemize}
+  \item \verb|TIME|, denoting time of study measured in days.
+  \item \verb|Y|, event indicator where \verb|Y|=1 indicates death, and \verb|Y| = 0 indicates censoring.
+  \item \verb|age|, denotes age of patient in years.
+  \item \verb|sex|, sex of patient, M for male, F for female.
+  \item \verb|ecogPH|, assessment of patient ECOG score by physician. The ECOG score is a \(6\) degree metric for scoring patient functionality. A value of \(0\) indicates normal functionality, \(1\): restricted in in physically strenuous activity but able to light work, \(2\): ambulatory and capable of self care but unable to work and bed ridden or sitting up to 50\% of time. \(3\): Capable of limited self care and confined to bed or chair more than 50\% of time. \(4\): totally confined to bed or chair. \(5\): dead. See \parencite{ecog_performance}
+  \item \verb|KarnoPH|, assessment of patient Karnofsky performance status by physician. The Karnofsky score is another scale for patient performance status, ranging from \(0\) fully active to \(100\) dead. For the purposes of this analysis, we focus on the ECOG score
+  \item \verb|KarnoPAT|, assessment of patient Karnofsky performance status by the patient themself.
+\end{itemize}
+The data set was first described and analysed in \parencite{loprinzi94}. This article was not available to us freely online. Much is unknown to us about the data collection precess. What we do know from the abstract of said paper is that a questionnaire was given to \(150\) patients with advanced cancer. Subsequently, the questionnaire was revised and given to \(1115\) patients with advanced colorectal or lung cancer. Which of these patients are included in our sample, we simply do not know. As such many assumptions of the models bellow are impossible to verify given the information available. Any inferential results obtained should therefore be interpreted carefully, as we cannot tell how well they might generalize to a larger population.
+
+Due to these considerations we see no reason to employ a significance level sharper than the standard 5\% and will do so in all tests and confidence bands/intervals within the following sections. 
+
+
+\section*{Task 1: Survival by ECOG performance group}
+
+We compared survival across three groups based on physician-rated ECOG
+performance status. Patients were grouped into groups ECOG 0, ECOG 1, and ECOG 2+, with 63, 114, and 51 patients in each group respectively. Scores 2 and 3 were combined because only one patient had a score of 3. This groups patients with greater limitations
+without estimating a separate survival curve from a single patient. No patient scored higher than \(3\). In ECOG 1, 27 (43\%) of observations were censored. In group 1, corresponding figure was 31 (27\%), and in group 2+, 6 (12\%).
+
+All calculations and the survival plot were produced in SAS.
+
+\subsection*{Task 1(i): Estimated survival probabilities}
+
+We used the Kaplan--Meier estimator in \texttt{PROC LIFETEST}, with
+\texttt{STRATA} specifying the ECOG groups. Kaplan-Meier is preferred over Nelson-Aalan for this analysis. It is quite tricky to evaluate whether the K-M or N-A approximate for the survival function should be used here. When a large degree of censoring is present K-M estimates overestimate survival probabilities \parencite{ramadurai11}. The N-A estimate generally gives higher survival probabilities than K-M \parencite{bohoris94} except at small sample sizes where N-A performs better. 
+
+For the data considered in this analysis, the censoring is small to moderate, and sample sizes are quite small, but not extremely so. Thus the K-M estimate is preferred.
+
+The assumptions for the Kaplan-Meier estimate are \parencite{kaplan1958}:
+\begin{itemize}
+    \item random samples.
+    \item independence (across groups).
+    \item non-informative censoring.
+    \item right-censored data.
+\end{itemize}
+For this analysis, it is difficult to asses the validity of the first and third assumptions as per the discussion in the introduction. We know that a group of patients at some institution(s) with lung cancer were queried to form the original data set and some subset of these patients were selected to form the data set on which we are performing our analysis. It is perhaps reasonable to assume that the patients thus form a random sample of lung cancer patients at the institution(s) where the data was collected, but inferring results to a wider population than that is dubious. This assumption must be verified in the data collection procedure of the original study and checked with a subject matter expert.
+
+The assumption of independence is reasonable. There is no reason to suspect that two individuals death as a result of lung cancer be dependent. 
+
+A plot of censoring patterns across groups is given in \ref{fig:censoring_patterns}. We see no clear patterns in censoring across groups. This means that we have no evidence against the assumption of non-informative censoring, but neither do we have evidence for it. Ultimately this needs to be discussed with subject matter expert.
+
+Finally, it is reasonable to treat censored observations as right-censored (as opposed to interval or left censored). We have no observations censored at the start of the study, and no knowledge of how death and censoring times were collected. Our data set includes only an indicator for right censored data.
+\\
+\\
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.94\linewidth]{censoring_patterns.png}
+    \caption{Censoring patterns across groups}
+    \label{fig:censoring_patterns}
+\end{figure}
+Figure~\ref{fig:taskone-km} shows the three curves with 95\%
+Hall--Wellner confidence bands, using the log-log transformation. Censored observations are marked
+with plus signs.
+The vertical axis gives the estimated probability of surviving beyond
+the time shown on the horizontal axis. The ECOG 0 group generally had
+the highest estimated survival, followed by ECOG 1 and ECOG 2+.
+This suggests an association between greater limitations in daily
+activities and shorter survival. 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.94\linewidth]{task1_survival.png}
+    \caption{Kaplan--Meier survival curves by ECOG group with 95\%
+    Hall--Wellner confidence bands. TIME is measured in days.
+    Plus signs mark censored observations.}
+    \label{fig:taskone-km}
+\end{figure}
+
+\paragraph{Choice of confidence bands.}
+We used Hall--Wellner bands, the standard default in SAS
+\texttt{PROC LIFETEST}, to describe uncertainty over the course of
+each survival curve \parencite{sas_lifetest},
+Both Hall--Wellner and equal-precision bands provide approximate
+simultaneous coverage over a specified time range. They use different
+weighting across follow-up. Equal-precision bands scale with the
+estimated standard error at each time, whereas Hall--Wellner bands
+use a different variance weighting. As a result, their widths can differ
+between early and late follow-up. We retained the standard Hall--Wellner
+choice for this overall description of survival. Equal-precision bands
+would also be a valid choice, and neither method is uniformly narrower.
+The log-log transformation keeps the confidence limits within the
+probability range and stabilizes variance \parencite{sas_km_confidence}. 
+A survey comparing the performance of Hull--Wellner bands to EP bands for the log-log and arcsine-square-root transforms is given in \parencite{borgan1990}. Their findings indicate that for as few as \(25\) observations, both transformed versions of the Hull-Wellner bands perform close to nominal. This indicates that the additional assumption of large samples is satisfied for our data.
+
+For each group, the confidence-band procedure is designed to cover the
+entire underlying survival curve over the selected range in approximately
+95\% of repeated samples. This coverage applies separately to each
+group. The shaded bands overlap at some times, so we used a formal
+test for the overall group comparison.
+
+\subsection*{Task 1(ii): Overall log-rank test}
+We tested
+\[
+H_0: S_0(t)=S_1(t)=S_{2+}(t) \quad \mbox{for all } t,
+\]
+against the alternative that at least one survival function differs.
+
+We chose a overall log-rank test because it compares survival across
+several groups while accounting for right censoring. It is particularly
+sensitive when hazards ratios are reasonably consistent over
+follow-up. We see no reason to employ Geehan's test instead, putting higher weight on  earlier differences. Ultimately this choice should be discussed with subject matter experts previous to any analysis based on the expected behaviour of the hazards. In addition to the assumptions posed previously, the log rank test assumes that survival probabilities are the same for subjects recruited at different time points in the study \parencite{bland2004}. This is a reasonable assumption to make here, we assume that no major breakthroughs in cancer treatment or overall life expectancy were made during the three years of study.
+
+We used $\alpha=0.05$ as a conventional significance level (as per the discussion in the Data Presentation), accepting
+an approximately 5\% probability of rejecting a true null hypothesis
+under the test assumptions.
+
+SAS gave $\chi^2=18.7503$ with 2 degrees of freedom and $p<0.0001$.
+We therefore rejected $H_0$. There is evidence that survival differs
+among the three ECOG groups. The overall test does not establish which
+individual pairs differ. The curves indicate generally poorer survival
+in the higher ECOG groups.
+
+\subsection*{Task 1(iii): Median survival times}
+
+Table~\ref{tab:taskone-medians} contains the median estimates and
+95\% confidence intervals from SAS. The intervals were obtained using
+SAS's log-log transformation of the survival confidence limits. Results in \parencite{talsma2024} indicate that for small sample sizes and small to modest censoring, the log-log transformed confidence interval for the median performs optimally.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Estimated median survival and 95\% confidence intervals.
+    All values are in days.}
+    \label{tab:taskone-medians}
+    \begin{tabular}{lrrr}
+        \hline
+        ECOG group & Median & Lower limit & Upper limit \\
+        \hline
+        ECOG 0  & 394 & 340 & 558 \\
+        ECOG 1  & 305 & 239 & 390 \\
+        ECOG 2+ & 183 & 145 & 285 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The estimated survival probability reached 50\% at 394 days for
+ECOG 0, 305 days for ECOG 1, and 183 days for ECOG 2+.
+The confidence intervals describe uncertainty about each group's
+population median. For example, the ECOG 0 median was estimated as
+394 days, with a 95\% confidence interval from 340 to 558 days, i.e with 95\% confidence, the interval \([340, 558]\) covers the true median.
+The median estimates follow the same pattern as the survival curves, i.e decreasing with ECOG score.
+
+\subsection*{Assumptions and limitations}
+
+We assumed independent patients and independent censoring within each
+ECOG group. We checked that the reformatted data contained 228 unique
+patient IDs, one record per patient, positive follow-up times, and valid
+event indicators. These checks do not establish independence between
+patients or independent censoring.
+
+Independent censoring means that, within an ECOG group, the censoring
+time is independent of the underlying survival time. Detailed reasons
+for censoring are unavailable, so this assumption cannot be verified.
+The percentages censored differed between groups (41.27\%, 27.19\%,
+and 11.76\%). Such differences alone do not show a violation, but
+health-related loss to follow-up could bias both the survival estimates
+and the comparison.
+
+The curves were generally ordered over much of follow-up, although
+this does not establish proportional hazards. Few patients remained
+under observation at late times, making tail estimates less precise.
+Task 1 does not adjust for age, sex, or other characteristics, so the
+findings describe associations with ECOG group rather than causal effects.
+
+\section{Task 2: Cumulative Hazard}
+A plot and interpretation of estimated cumulative hazard across ECOG groups is presented here.
+
+For the same reasons we choose the K-M estimator when plotting survival functions, we retain it when plotting the cumulative hazard, making use of \(H = -\log S\). We do have to leave one observation out here, the final event time registered in group ecog group \(2+\) is an event (as seen in ref censoring plot), hence \(S_{KM} = 0\) there and our estimated hazard at this point is infinite.
+\\
+\\
+\begin{figure}
+    \centering
+    \includegraphics[width=0.94\linewidth]{Cumulative_Hazards.png}
+    \caption{Cumulative Hazards for ECOG groups. The x-axis shows time and the y-axis shows cumulative hazard. Censored times are marked with a +. The plot is produced via the K-M approximation of the survival function. }
+    \label{fig:Cumulative Hazard}
+\end{figure}
+In \ref{fig:Cumulative Hazard} we see that the generally the cumulative hazard increses with ecog score, which is to be expected given the survival plots in Task 1. We see that curves for the groups corresponding to an ecog score of \(2+\) or \(1\) seem to be convex while the curve for patients with an ecog score of \(0\) seems to be slightly S-shaped. This could indicate a violation of proportional hazards, which would decrease the power of the log-rank test employed in part 1.
+
+The curve for patients in ecog group \(0\) increases quite sharply initially, then flattens out for a while and speeds up for later times. This suggests a bathtub shaped hazard function, while the convex curves for groups \(1\) and \(2+\) suggest increasing hazards. A possible (albeit speculatory) explanation for this behaviour is that some subset of patients in group \(0\) have a more aggressive form of cancer then let on by their classification as fully active. It is reasonable to expect that such patients might experience death rates similar to patients in ECOG group \(2+\). It could be interesting then to stratify for e.g cancer severity. We would discuss such considerations with a subject matter expert who could provide insight into the mechanism behind the small-time behaviour of survival data in ECOG group \(0\). The data set includes no data on cencer severity so no such analysis can be carried out.
+
+
+
+\section*{Task 3: Effects of log transformed time on hypothesis testing}
+We are asked to reason about the effects of using log transformed time when testing for equality of survival times across groups. 
+\\
+\\
+Consider a situation where researcher \(A\) and \(B\) are performing analysis of survival times on the same data set. Researcher \(A\) leaves the time variable as is and researcher \(B\) transforms survival times via a log transform. Let \(t_i' = \log t_i\) denote the transformed observed survival time for individual \(i\). Suppose both researchers are interested in performing a 2-samples test for equality of hazard functions (or equivalently, survival functions) up to the time of last observation (tests for pointwise differences and stratified tests as well as \(K\)-samples tests for \(K \ne 2\) scale under the transformation in ways completely analogous).
+\\
+\\
+Researcher \(A\) would test 
+\[H_0^A: h^A_1(t) = h^A_2(t), \forall t \le \tau,\]
+against 
+\[H_1^A = \lnot H_0^A,\]
+where \(h_j^A\) denotes the hazard function w.r.t the non-scaled random variable for time \(T\) in group \(j\) and \(\tau\) is the time of the last event.
+\\
+\\
+B poses the analogous hypothesis:
+\[H_0^B: h^B_1(t') = h^B_2(t'), \forall t' \le \tau'\]
+against
+\[H_1^B: \lnot H_0^B,\]
+where \(h^B_j\) denotes the hazard function in group \(j\) w.r.t. \(\log T\). Letting \(S_j^A\) and \(S_j^B\) denote the survival functions for \(T\) and \(\log T\) in group \(j\) respectively we see by monotonicity of \(x \mapsto \log x\):
+\[S_j^A(t) = \mathbb P(t \le T) = \mathbb P(\log t \le \log T) = \mathbb P(t' \le \log T) = S_j^B(t'),\]
+hence using \(h = -\frac{d}{dt} \log S(t)\) we find:
+\[h_j^A(t) = -\frac{d}{dt} \log S^A_j(t) = - \frac{d}{dt}\log S^B_j(t') = -\frac{d}{dt}t' \frac{d}{dt'}\log S_j^B(t') = \frac{1}{t} h_j^B(t'),\]
+so \[H_0^A \iff \{\frac{1}{t}h_1^B(t') = \frac{1}{t} h_2^B(t'), \forall t \le \tau \}\iff \{h_1^B(t') = h_2^B(t'), \forall t \le \tau\}\]
+\[\iff \{h_1(t') = h_2(t'), \forall t' \le \tau'\} \iff H_0^B,\]
+hence the null hypotheses are equivalent and so also are the alternative hypotheses.
+\\
+\\
+Assume the two researchers choose the same significance level and the same testing method. A K-samples test is based on the statistics
+\[Z_j(\tau) = \sum_{i=1}^DW_{ij}(t_i)\Big(\frac{d_{ij}}{Y_{ij}} - \frac{d_i}{Y_i} \Big),\]
+where \(Y_{ij}, d_{ij}\) denote the number of individuals at risk and the number of events at event time \(t_i\) respectively in group \(j\), \(Y_i, d_i\) denote corresponding quantities for the entire population and \(D\) denotes the total number of observed event times across groups. All commonly used tests take \(W_{ij} = Y_{ij}W\) (\cite{klein1997} pp.206). Note that \(Y_{ij}, d_{ij}, Y_i, d_i\) depend only on the ordering of observations, hence as \(x \mapsto \log x\) is strictly increasing, and the ordering is preserved, the factor \(Y_{ij}\big( \frac{d_{ij}}{Y_{ij}} - \frac{d_i}{Y_i} \big)\) is invariant under a log transform of time. Certainly we could choose a weight function \(W\) which is not invariant under the transformation and for such a choice the tests conducted by the two statisticians might not yield equivalent results, but for the most common choices of test, the log-rank and Gehan's test, we take weights 
+\[W(t_i) = \begin{cases} 
+1 \text{, log-rank} \\
+Y_i \text{ Gehan}    
+\end{cases},\]
+both which are invariant under the log transform. Many other possible weights described in (\cite{klein1997} pp.208) such as the weight \(\sqrt{Y_i}\) suggested by Tarone and Ware, \(\tilde S(t_i)\) for
+\[\tilde S(t) = \prod_{t_i \le t} \big(1- \frac{d_i}{Y_i + 1} \Big),\]
+as suggested by Kalbfleisch and Prentice and Peto and Peto, or the modification to the above taking weight \(\tilde S(t_i)Y_i/(Y_i + 1)\) as suggested by Anderson et al. are also invariant under the log transform. 
+\\
+\\
+An estimate for the variance of \(Z_j(\tau)\) is given by:
+\[\hat V(Z_j(\tau)) =\sum_{i=1}^DW(t_i)^2 \frac{Y_{ij}}{Y_i}\Big(1- \frac{Y_{ij}}{Y_i} \Big)\Big( \frac{Y_i - d_i}{Y_i - 1} \Big)d_i.\]
+(\cite{klein1997} 207). Per our above discussion, this quantity is also invariant under the log transformation, so long as the chosen weight function is. 
+\\
+\\
+The test statistic ultimately used for inference is in the 2-sample case
+\[Z = Z_j(\tau)^2/\hat V(Z_j(\tau)),\]
+hence for all the choices of weights discussed above, the two statisticians perform equivalent tests.
+
+
+\end{document}
