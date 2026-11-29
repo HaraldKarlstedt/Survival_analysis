@@ -1,0 +1,377 @@
+\section*{Task 4: Survival by ECOG group stratified by sex}
+
+In Task 1, survival was compared across three ECOG performance
+status groups without adjusting for other patient characteristics.
+Here, we introduce sex as a second grouping variable to investigate
+whether the differences in survival across ECOG groups remain
+after accounting for sex.
+
+We divide the patients into two strata, female and male, retaining
+the same ECOG groups as in Task 1. The sample sizes, observed
+deaths and censoring proportions within each subgroup are presented
+in Table~\ref{tab:task4-censoring}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Sample sizes, observed deaths and censored
+    observations by sex and ECOG group.}
+    \label{tab:task4-censoring}
+    \begin{tabular}{llrrrr}
+        \hline
+        Sex & ECOG & Sample size & Deaths & Censored & Censored (\%) \\
+        \hline
+        Female & 0  & 27 & 9  & 18 & 66.67 \\
+        Female & 1  & 42 & 28 & 14 & 33.33 \\
+        Female & 2+ & 21 & 16 & 5  & 23.81 \\
+        Male   & 0  & 36 & 28 & 8  & 22.22 \\
+        Male   & 1  & 72 & 55 & 17 & 23.61 \\
+        Male   & 2+ & 30 & 29 & 1  & 3.33  \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection*{Estimated survival probabilities}
+
+Unlike in Task 1, we use the Nelson--Aalen-based survival
+estimator (Breslow estimator) in this analysis. While the
+group sizes in Task 1 ranged from 51 to 114 patients,
+stratifying by sex reduces the subgroup sizes to between
+21 and 72 patients. Given these smaller sample sizes,
+we consider the N-A-based estimator a reasonable choice
+based on its favourable small-sample properties discussed
+in \parencite{bohoris94}.
+
+The survival function is estimated as
+\[
+    \hat{S}(t) = \exp\left(-\hat{H}_{NA}(t)\right),
+\]
+where the Nelson--Aalen estimator of the cumulative hazard
+is given by
+\[
+    \hat{H}_{NA}(t) =
+    \sum_{t_i \leq t} \frac{d_i}{Y_i}.
+\]
+
+Here, $d_i$ denotes the number of observed deaths at event
+time $t_i$, and $Y_i$ denotes the number of patients at risk
+immediately before that time.
+
+As shown in Table~\ref{tab:task4-censoring}, the censoring
+proportions vary considerably across subgroups, ranging
+from 3.33\% to 66.67\%. In particular, the female ECOG 0
+subgroup has a relatively small sample size and a high
+proportion of censored observations. This motivates
+caution when interpreting the estimated survival
+probabilities, particularly towards the end of follow-up.
+
+All calculations and survival plots were produced using
+\texttt{PROC LIFETEST} in SAS. Confidence bands are omitted
+in accordance with the assignment instructions.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.94\linewidth]{task4_female.png}
+    \caption{Breslow survival estimates by ECOG group for
+    female patients. Follow-up time is measured in days.
+    Plus signs mark censored observations.}
+    \label{fig:task4-female}
+\end{figure}
+
+Figure~\ref{fig:task4-female} shows the estimated survival
+probabilities for female patients. The ECOG 0 group
+generally exhibits the highest estimated survival
+probabilities, followed by ECOG 1, while the ECOG 2+
+group experiences a more rapid decline in survival.
+
+For example, at approximately 400 days, the estimated
+survival probabilities are 0.63, 0.57 and 0.25 for
+ECOG 0, ECOG 1 and ECOG 2+, respectively. These approximate
+values, read from the survival curves, suggest that
+poorer performance status is associated with shorter
+survival among female patients.
+
+However, the high proportion of censored observations
+in the female ECOG 0 subgroup limits the information
+available for estimating survival, particularly at
+later follow-up times.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.94\linewidth]{task4_male.png}
+    \caption{Breslow survival estimates by ECOG group for
+    male patients. Follow-up time is measured in days.
+    Plus signs mark censored observations.}
+    \label{fig:task4-male}
+\end{figure}
+
+Figure~\ref{fig:task4-male} shows the estimated survival
+probabilities for male patients. A similar general
+pattern is observed, with the ECOG 0 group exhibiting
+higher survival probabilities and the ECOG 2+ group
+experiencing a more rapid decline in survival.
+
+The general ordering of the survival curves is similar
+in both strata, suggesting that the association between
+ECOG performance status and survival is not restricted
+to one sex. However, this does not establish that the
+magnitude of the association is the same in both strata.
+
+The generally consistent direction of the survival
+differences across the two strata supports the use
+of a stratified log-rank test.
+
+
+\subsection*{Hypothesis testing}
+
+As in Task 1, we employ the log-rank test to compare
+survival across the ECOG groups. The log-rank test is
+particularly powerful when hazard rates are proportional.
+
+We prefer it over Gehan's test because we have no
+subject-matter reason to assign greater weight to
+differences occurring early in the follow-up period.
+Furthermore, the generally consistent direction of
+the survival differences across both strata motivates
+the use of the stratified log-rank test.
+
+We retain the significance level $\alpha=0.05$ for
+the reasons discussed in the Data Presentation.
+
+
+\paragraph{Separate log-rank tests.}
+
+As supplementary analyses, separate log-rank tests are
+performed within each sex. For each stratum
+$s \in \{F,M\}$, we test
+
+\[
+H_{0,s}: h_{0,s}(t)=h_{1,s}(t)=h_{2+,s}(t)
+\]
+
+for all $t$ in the common follow-up period, against
+
+\[
+H_{1,s}: \lnot H_{0,s}.
+\]
+
+Here, $h_{j,s}(t)$ denotes the hazard function for
+ECOG group $j$ within sex $s$.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Results of separate log-rank tests by sex.}
+    \label{tab:task4-separate-tests}
+    \begin{tabular}{lrrr}
+        \hline
+        Sex & $\chi^2$ & DF & $p$-value \\
+        \hline
+        Female & 10.6090 & 2 & 0.0050 \\
+        Male   & 10.2431 & 2 & 0.0060 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:task4-separate-tests}, both
+$p$-values are below the individual significance level
+of 0.05. We therefore reject the null hypothesis within
+both strata.
+
+There is statistically significant evidence that
+survival differs across ECOG groups for both female
+and male patients. These findings are consistent with
+the general patterns observed in the survival curves.
+
+These tests are supplementary analyses, and no
+adjustment for multiple testing was made.
+
+
+\paragraph{Stratified log-rank test.}
+
+To compare survival across ECOG groups while accounting
+for sex, we perform a stratified log-rank test as the
+primary hypothesis test for this task.
+
+We test
+
+\[
+H_0: h_{0,s}(t)=h_{1,s}(t)=h_{2+,s}(t),
+\quad s \in \{F,M\},
+\]
+
+for all $t$ in the common follow-up period within each
+stratum, against
+
+\[
+H_1: \lnot H_0.
+\]
+
+Thus, the null hypothesis states that the hazard
+functions are equal across the three ECOG groups
+within each sex. The alternative hypothesis states
+that at least one hazard function differs among
+the ECOG groups within at least one stratum.
+
+The stratified log-rank test combines the differences
+between observed and expected numbers of events
+across the two strata, while allowing the underlying
+hazard functions to differ between female and male
+patients.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Results of the stratified log-rank test.}
+    \label{tab:task4-stratified-test}
+    \begin{tabular}{lrrr}
+        \hline
+        Test & $\chi^2$ & DF & $p$-value \\
+        \hline
+        Stratified log-rank & 19.6992 & 2 & $<0.0001$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:task4-stratified-test},
+SAS gave $\chi^2=19.6992$ with 2 degrees of freedom
+and $p<0.0001$.
+
+Since the $p$-value is below the significance level
+$\alpha=0.05$, we reject $H_0$. There is statistically
+significant evidence that survival differs across
+the ECOG groups after accounting for sex.
+
+As in Task 1, the overall test does not establish
+which individual pairs of ECOG groups differ.
+
+
+\subsection*{Assumptions and limitations}
+
+The assumptions discussed in Task 1 also apply to
+the present analysis. These include random and
+independent samples, non-informative censoring,
+right-censored data, comparable survival probabilities
+for patients recruited at different times in the
+study, and sufficiently large samples for the
+asymptotic hypothesis tests.
+
+\paragraph{Random sampling and independence.}
+
+As discussed in the Data Presentation, detailed
+information about the patient selection procedure
+is unavailable. Therefore, the random sampling
+assumption cannot be verified. This may limit the
+generalizability of our findings to the wider
+population of lung cancer patients.
+
+Each patient contributes one observation and belongs
+to only one combination of sex and ECOG group.
+Independence between patients is considered reasonable,
+although it cannot be fully verified from the
+available data. Dependence between observations
+could affect the validity of the hypothesis tests.
+
+\paragraph{Non-informative censoring.}
+
+Non-informative censoring is assumed within each
+combination of sex and ECOG group.
+
+The censoring proportions presented in
+Table~\ref{tab:task4-censoring} differ considerably
+across subgroups. However, differences in censoring
+proportions alone do not establish a violation of
+the assumption.
+
+The reasons for censoring and the underlying survival
+times of censored patients are unknown. Therefore,
+we cannot determine whether patients who were censored
+had systematically different risks of death from
+patients who remained under observation within
+the same subgroup.
+
+If censoring were informative, the estimated survival
+probabilities could be biased and the hypothesis
+test results could be misleading.
+
+\paragraph{Right-censored data and recruitment times.}
+
+The data structure is consistent with right censoring,
+as patients for whom death was not observed are
+recorded as right-censored observations.
+
+As in Task 1, we assume that survival probabilities
+within each subgroup are comparable for patients
+recruited at different times during the study.
+However, individual recruitment dates are unavailable,
+so this assumption cannot be directly assessed.
+Changes in treatment practices or patient characteristics
+during recruitment could affect the survival comparisons.
+
+\paragraph{Large-sample approximation.}
+
+The log-rank test relies on an asymptotic chi-square
+approximation. Although the total sample consists of
+228 patients, stratification reduces the subgroup
+sizes to between 21 and 72 patients.
+
+In particular, only nine deaths are observed in the
+female ECOG 0 subgroup. Although all subgroups contain
+observed deaths, the relatively small numbers of events
+in some subgroups may affect the accuracy of the
+chi-square approximation.
+
+The results of the hypothesis tests, particularly
+the separate analyses, should therefore be interpreted
+with appropriate caution.
+
+\paragraph{Proportional hazards and consistency across strata.}
+
+The log-rank test has optimum power when the hazards
+are proportional, although proportional hazards
+are not required for the validity of the test under
+the null hypothesis.
+
+The survival curves exhibit a generally consistent
+ordering across both strata. However, visual inspection
+alone does not establish proportional hazards.
+Departures from proportional hazards could reduce
+the power of the log-rank test.
+
+Furthermore, stratified log-rank tests have good
+power when the differences between groups are in
+the same direction across strata. If the direction
+of the differences were reversed between strata,
+combining the information could reduce the power
+of the test.
+
+The general patterns observed in
+Figures~\ref{fig:task4-female} and
+\ref{fig:task4-male} support the choice of the
+stratified log-rank test.
+
+
+\subsection*{Conclusion}
+
+In Task 1, the unstratified log-rank test indicated
+statistically significant differences in survival
+across the ECOG groups
+($\chi^2=18.7503$, $p<0.0001$).
+
+After stratifying by sex, the differences remained
+statistically significant
+($\chi^2=19.6992$, $p<0.0001$).
+
+Furthermore, the separate survival curves and log-rank
+tests indicated differences in survival across ECOG
+groups within both the female and male strata.
+
+These findings suggest that the association between
+ECOG performance status and survival cannot be explained
+solely by differences in sex composition across the
+ECOG groups. Poorer performance status is generally
+associated with shorter survival in both strata.
+
+However, these results do not establish that sex has
+no effect on survival, that the magnitude of the
+association is identical across sexes, or that ECOG
+performance status has a causal effect on survival.
+Other patient characteristics have not been accounted
+for in this analysis.
