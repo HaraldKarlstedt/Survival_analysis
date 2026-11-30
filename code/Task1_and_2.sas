@@ -3,11 +3,13 @@
    NCCTG lung cancer data */
 /*We save all outputs to a file Outputs.rtf on the local branch*/
 
+
 options orientation=landscape /* Choose landscape or portrait */
 rightmargin = 0.5 cm /* Choose margins to fit your output */
 leftmargin = 1.5 cm;
 title 'Outputs';
 ods rtf file ="/home/u64647140/project1/Outputs.rtf";
+
 
 /* STEP 1: Import the data
    The file contains comma-separated values,
@@ -138,8 +140,9 @@ run;
 
 title;
 
+/*Task 2: plot estimated cumulaitve hazards across groups
 
-/*create new column for cumulative hazard 
+/*Step 1: Create new column for cumulative hazard 
 for plotting purposes (want to show censored observations), duplicate this column for censored observations*/
 data Cumulative_hazards;
 	set survival_data;
@@ -147,12 +150,51 @@ data Cumulative_hazards;
 	if _Censor_ = 1 then Hazard_censored = Hazard;
 run;
 
-/*Plot cumulative Hazards. Mark censored observations with +*/
+/*Step 2: Plot cumulative Hazards. Mark censored observations with +*/
 proc sgplot data = cumulative_hazards;
-	title "cumulative Hazards";
 	step x = TIME y = Hazard / group = ecog_group lineattrs = (pattern = solid);
 	scatter x = TIME y = Hazard_censored / group = ecog_group markerattrs=(symbol = plus);
 	yaxis label = "Cumulative Hazard"; 
+run;
+
+
+/*Task 4:
+
+/* Step 1 : Check censoring within each ECOG group by sex */
+
+proc freq data=work.lung_task1;
+    tables sex*ecog_group*Y / nocol nopercent;
+run;
+
+
+
+/* Step 2 : Sort the dataset by sex */
+
+proc sort data=work.lung_task1;
+    by sex;
+run;
+
+
+
+/* Step 3: Nelson-Aalen survival curves within each sex */
+
+proc lifetest data=work.lung_task1
+  nelson method =breslow
+  plots=survival(strata=overlay);
+  by sex;
+  time TIME*Y(0);
+  strata ecog_group / test=logrank;
+run;  
+  
+  
+  
+  
+
+/* Step 4 : Stratified log-rank test */
+
+proc lifetest data=work.lung_task1 plots=none;
+    time TIME*Y(0);
+    strata sex / group=ecog_group test=logrank;
 run;
 
 ods rtf close;
