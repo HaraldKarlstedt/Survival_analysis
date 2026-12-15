@@ -1,0 +1,19 @@
+## Task 2: Ethical considerations
+
+The manager's request to include only explanatory variables that reduce the observed survival differences between ECOG groups raises an ethical concern. Although investigating whether patient characteristics explain these differences is a legitimate objective, selecting variables solely to achieve a favourable outcome introduces bias and compromises the objectivity of the analysis.
+
+According to Principle 5, *Avoiding Pre-empted Outcomes*, of the International Statistical Institute's Declaration on Professional Ethics (ISI, 2023, p. 7), attempts to establish a predetermined outcome of a statistical investigation should be rejected. Therefore, complying with the manager's request would contradict this ethical principle.
+
+Furthermore, Principle 1, *Pursuing Objectivity*, emphasizes that statisticians should select appropriate methods and present their findings openly, completely and transparently, even when the results contradict a preferred outcome.
+
+In accordance with Principle 3, *Assessing Alternatives*, explanatory variables should be selected based on clinical relevance and statistical considerations, including multicollinearity, model assumptions and model adequacy. Alternative models should be evaluated impartially, regardless of whether they increase or decrease the observed survival differences.
+
+Principle 8, *Maintaining Confidence in Statistics*, also emphasizes the importance of accurately communicating findings and their limitations. Selective variable inclusion and reporting could lead to misleading conclusions, negatively affect healthcare decisions and undermine public trust in statistical research.
+
+**Response to the manager**
+
+We understand your concern regarding the observed differences in survival. We can investigate whether these differences are partly explained by other patient characteristics, such as age, sex and performance status. However, deliberately selecting or excluding explanatory variables solely to obtain a more favourable result would violate our professional ethical responsibilities.
+
+Instead, we will conduct an objective and statistically appropriate analysis, justify our methodological choices and report the findings honestly and transparently, regardless of the outcome. We will also communicate the uncertainty and limitations of our results, recognizing that observed associations do not necessarily imply causal relationships.
+
+By following this approach, we aim to provide reliable evidence that supports informed healthcare decisions while maintaining scientific integrity and professional ethical standards.
