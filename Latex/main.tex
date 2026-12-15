@@ -1,669 +1,128 @@
 \documentclass{article}
 \usepackage{graphicx} % Required for inserting images
-\usepackage{amsmath}
-\usepackage{amsfonts}
-\usepackage{url}
-\usepackage{hyperref}
-\title{Survival Analysis Project 1}
-\author{Harald Karlstedt, Teerth Gupta, Shima Farahani}
-\date{November 2026}
-\usepackage[style=apa, backend=biber]{biblatex}
-\DeclareLanguageMapping{english}{english-apa}
-\addbibresource{references.bib}
+
+\title{Project 2 survival analysis}
+\author{Shima Farahani, Teerth Gupta, Harald Karlstedt}
+\date{December 2026}
 
 \begin{document}
 
 \maketitle
-\section*{Data Presentation}
-The data set considered for analysis here is the NCCT lung cancer data set \parencite{monolix_ncctg}.
-The data set consists of survival data for \(228\) patients with lung cancer. 165 deaths were observed and 63 patients were right censored. After some preprocessing the data set consists of row wise observations for each patient with variables:
-\begin{itemize}
-  \item \verb|TIME|, denoting time of study measured in days.
-  \item \verb|Y|, event indicator where \verb|Y|=1 indicates death, and \verb|Y| = 0 indicates censoring.
-  \item \verb|age|, denotes age of patient in years.
-  \item \verb|sex|, sex of patient, M for male, F for female.
-  \item \verb|ecogPH|, assessment of patient ECOG score by physician. The ECOG score is a \(6\) degree metric for scoring patient functionality. A value of \(0\) indicates normal functionality, \(1\): restricted in in physically strenuous activity but able to light work, \(2\): ambulatory and capable of self care but unable to work and bed ridden or sitting up to 50\% of time. \(3\): Capable of limited self care and confined to bed or chair more than 50\% of time. \(4\): totally confined to bed or chair. \(5\): dead. See \parencite{ecog_performance}
-  \item \verb|KarnoPH|, assessment of patient Karnofsky performance status by physician. The Karnofsky score is another scale for patient performance status, ranging from \(0\) fully active to \(100\) dead. For the purposes of this analysis, we focus on the ECOG score
-  \item \verb|KarnoPAT|, assessment of patient Karnofsky performance status by the patient themself.
-\end{itemize}
-The data set was first described and analysed in \parencite{loprinzi94}. This article was not available to us freely online. Much is unknown to us about the data collection precess. What we do know from the abstract of said paper is that a questionnaire was given to \(150\) patients with advanced cancer. Subsequently, the questionnaire was revised and given to \(1115\) patients with advanced colorectal or lung cancer. Which of these patients are included in our sample, we simply do not know. As such many assumptions of the models bellow are impossible to verify given the information available. Any inferential results obtained should therefore be interpreted carefully, as we cannot tell how well they might generalize to a larger population.
-
-Due to these considerations we see no reason to employ a significance level sharper than the standard 5\% and will do so in all tests and confidence bands/intervals within the following sections. 
-
-
-\section*{Task 1: Survival by ECOG performance group}
-
-We compared survival across three groups based on physician-rated ECOG
-performance status. Patients were grouped into groups ECOG 0, ECOG 1, and ECOG 2+, with 63, 114, and 51 patients in each group respectively. Scores 2 and 3 were combined because only one patient had a score of 3. This groups patients with greater limitations
-without estimating a separate survival curve from a single patient. No patient scored higher than \(3\). In ECOG 1, 27 (43\%) of observations were censored. In group 1, corresponding figure was 31 (27\%), and in group 2+, 6 (12\%).
-
-All calculations and the survival plot were produced in SAS.
-
-\subsection*{Task 1(i): Estimated survival probabilities}
-
-We used the Kaplan--Meier estimator in \texttt{PROC LIFETEST}, with
-\texttt{STRATA} specifying the ECOG groups. Kaplan-Meier is preferred over Nelson-Aalan for this analysis. It is quite tricky to evaluate whether the K-M or N-A approximate for the survival function should be used here. When a large degree of censoring is present K-M estimates overestimate survival probabilities \parencite{ramadurai11}. The N-A estimate generally gives higher survival probabilities than K-M \parencite{bohoris94} except at small sample sizes where N-A performs better. 
-
-For the data considered in this analysis, the censoring is small to moderate, and sample sizes are quite small, but not extremely so. Thus the K-M estimate is preferred.
-
-The assumptions for the Kaplan-Meier estimate are \parencite{kaplan1958}:
-\begin{itemize}
-    \item random samples.
-    \item independence (across groups).
-    \item non-informative censoring.
-    \item right-censored data.
-\end{itemize}
-For this analysis, it is difficult to asses the validity of the first and third assumptions as per the discussion in the introduction. We know that a group of patients at some institution(s) with lung cancer were queried to form the original data set and some subset of these patients were selected to form the data set on which we are performing our analysis. It is perhaps reasonable to assume that the patients thus form a random sample of lung cancer patients at the institution(s) where the data was collected, but inferring results to a wider population than that is dubious. This assumption must be verified in the data collection procedure of the original study and checked with a subject matter expert.
-
-The assumption of independence is reasonable. There is no reason to suspect that two individuals death as a result of lung cancer be dependent. 
-
-A plot of censoring patterns across groups is given in \ref{fig:censoring_patterns}. We see no clear patterns in censoring across groups. This means that we have no evidence against the assumption of non-informative censoring, but neither do we have evidence for it. Ultimately this needs to be discussed with subject matter expert.
-
-Finally, it is reasonable to treat censored observations as right-censored (as opposed to interval or left censored). We have no observations censored at the start of the study, and no knowledge of how death and censoring times were collected. Our data set includes only an indicator for right censored data.
+\newpage
+\section*{Task 1}
+Following previous analysis, we assume that word has gotten out that higher ECOG scores (A five scale score for patient function where 0 represents normal function, ranging up to 5 representing death) are associated with higher risk of death among lung cancer patients. We have been hired to investigate whether this association persists when accounting for other patient characteristics. These other characteristics are age, sex, Karnofsky score (another measure of functional ability on a scale from 0: patient is dead to 100: fully functioning), both as assessed by a physician, and by the patient themself. The following report presents our findings and methodology to a non-statistical audience. 
 \\
 \\
-\begin{figure}[h]
-    \centering
-    \includegraphics[width=0.94\linewidth]{censoring_patterns.png}
-    \caption{Censoring patterns across groups}
-    \label{fig:censoring_patterns}
-\end{figure}
-Figure~\ref{fig:taskone-km} shows the three curves with 95\%
-Hall--Wellner confidence bands, using the log-log transformation. Censored observations are marked
-with plus signs.
-The vertical axis gives the estimated probability of surviving beyond
-the time shown on the horizontal axis. The ECOG 0 group generally had
-the highest estimated survival, followed by ECOG 1 and ECOG 2+.
-This suggests an association between greater limitations in daily
-activities and shorter survival. 
+We first examine data to find potential associations between ECOG grouping and other patient characteristics. It is for instance reasonable to expect an old patient to both score higher on the ECOG scale (where higher scores reflect lower function) as well as suffer a heightened risk of mortality compared to a young patient. The perceived association between ECOG score and risk of mortality may then simply reflect a true association between age and risk of mortality. 
+
+In the first exploratory analysis we found signs of associations between a patients age and said patients ECOG group, meaning it is possible that age can account for at least some of the perceived association between ECOG score and risk of death. We also found signs of association between both Karnofsky metrics and ECOG group. These associations are visible in figures 1-3:
+
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.94\linewidth]{task1_survival.png}
-    \caption{Kaplan--Meier survival curves by ECOG group with 95\%
-    Hall--Wellner confidence bands. TIME is measured in days.
-    Plus signs mark censored observations.}
-    \label{fig:taskone-km}
+
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{age_by_ECOG.png}
+        \caption{Age by ECOG group}
+        \label{fig:age_ECOG}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{karno_PAT_by_ECOG.png}
+        \caption{Patient-assessed Karnofsky score by ECOG group}
+        \label{fig:karno_pat_ECOG}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{karnoPH_by_ECOG.png}
+        \caption{Physician-assessed Karnofsky score by ECOG group}
+        \label{fig:karno_ph_ECOG}
+    \end{minipage}
+    \par\medskip
+    {\footnotesize \textit{How to read these plots.} Each box shows one ECOG group. The box covers the middle half of the patients in that group, and the line inside it marks the typical patient: half of the group lies above the line and half below. The thin lines extending from the box reach most of the remaining patients, and single dots are individual patients who are unusually high or low. Sometimes these quantities coinclide, hence why e.g. the boxes in figure three seem to be missing the line in the midle of the box. The more the boxes overlap, the more alike the groups are. The blue diamond shows the mean in each group}
 \end{figure}
+Note that Karnofsky score and ECOG score measures the same underlying quantity, namely the function of a patient. As such we expect most of the information available from the Karnofsky scores to be carried already by the ECOG scores. Still it is possible that the finer scale of the Karnofsky score (0-100 instead of 0-5) allows it to carry information not visible in the ECOG groupings. It is also possible that patient assessed Karnofsky score is meaningfully different from ECOG grouping, since the underlying characteristic measured changes somewhat when assessed by the patient and not a physician. As such we include these Karnofsky metrics in our analysis for the reason that they may help us to predict risk of death more accurately.
 
-\paragraph{Choice of confidence bands.}
-We used Hall--Wellner bands, the standard default in SAS
-\texttt{PROC LIFETEST}, to describe uncertainty over the course of
-each survival curve \parencite{sas_lifetest},
-Both Hall--Wellner and equal-precision bands provide approximate
-simultaneous coverage over a specified time range. They use different
-weighting across follow-up. Equal-precision bands scale with the
-estimated standard error at each time, whereas Hall--Wellner bands
-use a different variance weighting. As a result, their widths can differ
-between early and late follow-up. We retained the standard Hall--Wellner
-choice for this overall description of survival. Equal-precision bands
-would also be a valid choice, and neither method is uniformly narrower.
-The log-log transformation keeps the confidence limits within the
-probability range and stabilizes variance \parencite{sas_km_confidence}. 
-A survey comparing the performance of Hull--Wellner bands to EP bands for the log-log and arcsine-square-root transforms is given in \parencite{borgan1990}. Their findings indicate that for as few as \(25\) observations, both transformed versions of the Hull-Wellner bands perform close to nominal. This indicates that the additional assumption of large samples is satisfied for our data.
+Finally, patients sex seems to show no association to ECOG grouping (as seen in figure 4), but could still be useful for predicting risk of death since lung cancer might act differently on patients of differing sex regardles of ECOG score. Thus it could still be the case that sex should be considered in our analysis. If sex is associated with risk of death, it should be included in our analysis, otherwise the results we obtain for the effects of ECOG score on risk of death may not reflect reality. For instance one could imagine a situation where among males, a higher ECOG score is associated with higher mortality while among females the trend reverses. Excluding sex from the analysis would then give faulty results.
 
-For each group, the confidence-band procedure is designed to cover the
-entire underlying survival curve over the selected range in approximately
-95\% of repeated samples. This coverage applies separately to each
-group. The shaded bands overlap at some times, so we used a formal
-test for the overall group comparison.
-
-\subsection*{Task 1(ii): Overall log-rank test}
-We tested
-\[
-H_0: S_0(t)=S_1(t)=S_{2+}(t) \quad \mbox{for all } t,
-\]
-against the alternative that at least one survival function differs.
-
-We chose a overall log-rank test because it compares survival across
-several groups while accounting for right censoring. It is particularly
-sensitive when hazards ratios are reasonably consistent over
-follow-up. We see no reason to employ Geehan's test instead, putting higher weight on  earlier differences. Ultimately this choice should be discussed with subject matter experts previous to any analysis based on the expected behaviour of the hazards. In addition to the assumptions posed previously, the log rank test assumes that survival probabilities are the same for subjects recruited at different time points in the study \parencite{bland2004}. This is a reasonable assumption to make here, we assume that no major breakthroughs in cancer treatment or overall life expectancy were made during the three years of study.
-
-We used $\alpha=0.05$ as a conventional significance level (as per the discussion in the Data Presentation), accepting
-an approximately 5\% probability of rejecting a true null hypothesis
-under the test assumptions.
-
-SAS gave $\chi^2=18.7503$ with 2 degrees of freedom and $p<0.0001$.
-We therefore rejected $H_0$. There is evidence that survival differs
-among the three ECOG groups. The overall test does not establish which
-individual pairs differ. The curves indicate generally poorer survival
-in the higher ECOG groups.
-
-\subsection*{Task 1(iii): Median survival times}
-
-Table~\ref{tab:taskone-medians} contains the median estimates and
-95\% confidence intervals from SAS. The intervals were obtained using
-SAS's log-log transformation of the survival confidence limits. Results in \parencite{talsma2024} indicate that for small sample sizes and small to modest censoring, the log-log transformed confidence interval for the median performs optimally.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Estimated median survival and 95\% confidence intervals.
-    All values are in days.}
-    \label{tab:taskone-medians}
-    \begin{tabular}{lrrr}
-        \hline
-        ECOG group & Median & Lower limit & Upper limit \\
-        \hline
-        ECOG 0  & 394 & 340 & 558 \\
-        ECOG 1  & 305 & 239 & 390 \\
-        ECOG 2+ & 183 & 145 & 285 \\
-        \hline
-    \end{tabular}
-\end{table}
-
-The estimated survival probability reached 50\% at 394 days for
-ECOG 0, 305 days for ECOG 1, and 183 days for ECOG 2+.
-The confidence intervals describe uncertainty about each group's
-population median. For example, the ECOG 0 median was estimated as
-394 days, with a 95\% confidence interval from 340 to 558 days, i.e with 95\% confidence, the interval \([340, 558]\) covers the true median.
-The median estimates follow the same pattern as the survival curves, i.e decreasing with ECOG score.
-
-\subsection*{Assumptions and limitations}
-
-We assumed independent patients and independent censoring within each
-ECOG group. We checked that the reformatted data contained 228 unique
-patient IDs, one record per patient, positive follow-up times, and valid
-event indicators. These checks do not establish independence between
-patients or independent censoring.
-
-Independent censoring means that, within an ECOG group, the censoring
-time is independent of the underlying survival time. Detailed reasons
-for censoring are unavailable, so this assumption cannot be verified.
-The percentages censored differed between groups (41.27\%, 27.19\%,
-and 11.76\%). Such differences alone do not show a violation, but
-health-related loss to follow-up could bias both the survival estimates
-and the comparison.
-
-The curves were generally ordered over much of follow-up, although
-this does not establish proportional hazards. Few patients remained
-under observation at late times, making tail estimates less precise.
-Task 1 does not adjust for age, sex, or other characteristics, so the
-findings describe associations with ECOG group rather than causal effects.
-
-\section*{Task 2: Cumulative Hazard}
-A plot and interpretation of estimated cumulative hazard across ECOG groups is presented here.
-
-For the same reasons we choose the K-M estimator when plotting survival functions, we retain it when plotting the cumulative hazard, making use of \(H = -\log S\). We do have to leave one observation out here, the final event time registered in group ecog group \(2+\) is an event (as seen in ref censoring plot), hence \(S_{KM} = 0\) there and our estimated hazard at this point is infinite.
-\\
-\\
 \begin{figure}
     \centering
-    \includegraphics[width=0.94\linewidth]{Cumulative_Hazards.png}
-    \caption{Cumulative Hazards for ECOG groups. The x-axis shows time and the y-axis shows cumulative hazard. Censored times are marked with a +. The plot is produced via the K-M approximation of the survival function. }
-    \label{fig:Cumulative Hazard}
+    \includegraphics[width=0.5\linewidth]{sex_by_ECOG.png}
+    \caption{Share of female and male patients in each ECOG group. Each bar corresponds to one ECOG group and adds up to 100\%. The mix is similar in each group.}
+    \label{fig:placeholder}
 \end{figure}
-In \ref{fig:Cumulative Hazard} we see that the generally the cumulative hazard increses with ecog score, which is to be expected given the survival plots in Task 1. We see that curves for the groups corresponding to an ecog score of \(2+\) or \(1\) seem to be convex while the curve for patients with an ecog score of \(0\) seems to be slightly S-shaped. This could indicate a violation of proportional hazards, which would decrease the power of the log-rank test employed in part 1.
+\vspace{3pt}
+\noindent
+A more thorough investigation was carried out to determine which patient characteristics were associated with survival in a statistically meaningful way after accounting for ECOG group. Of the additional characteristics investigated, only sex showed a statistically significant association with the risk of death, and so was the only characteristic appart from ECOG score considered in the final analysis. A result was considered statistically significant if the data provided sufficiently strong evidence of an association with survival, according to a pre-defined threshold of 5\%. More specifically, we tested whether each characteristic had an association with the risk of death after accounting for ECOG group. A statistically significant result means that, if there were truly no association, the probability of observing an association at least as strong as the one found would be less than 5\%.
 
-The curve for patients in ecog group \(0\) increases quite sharply initially, then flattens out for a while and speeds up for later times. This suggests a bathtub shaped hazard function, while the convex curves for groups \(1\) and \(2+\) suggest increasing hazards. A possible (albeit speculatory) explanation for this behaviour is that some subset of patients in group \(0\) have a more aggressive form of cancer then let on by their classification as fully active. It is reasonable to expect that such patients might experience death rates similar to patients in ECOG group \(2+\). It could be interesting then to stratify for e.g cancer severity. We would discuss such considerations with a subject matter expert who could provide insight into the mechanism behind the small-time behaviour of survival data in ECOG group \(0\). The data set includes no data on cancer severity so no such analysis can be carried out.
+The variation in risk of death among patients with different ECOG scores could not be explained by differences in age, Karnofsky score or sex. Our results showed that patients with an ECOG score of 1 had a \(53\%\) higher risk of dying at any given time than normally functioning patients who share the same sex. Patients with an ECOG score of 2 or higher had a \(161\%\) higher risk of dying at any given time than normally functioning patients who share the same sex. Both of these results were statistically significant, meaning that observed differences as large as these are highly unlikely to be explained by random variation alone.
 
-
-
-\section*{Task 3: Effects of log transformed time on hypothesis testing}
-We are asked to reason about the effects of using log transformed time when testing for equality of survival times across groups. 
-\\
-\\
-Consider a situation where researcher \(A\) and \(B\) are performing analysis of survival times on the same data set. Researcher \(A\) leaves the time variable as is and researcher \(B\) transforms survival times via a log transform. Let \(t_i' = \log t_i\) denote the transformed observed survival time for individual \(i\). Suppose both researchers are interested in performing a 2-samples test for equality of hazard functions (or equivalently, survival functions) up to the time of last observation (tests for pointwise differences and stratified tests as well as \(K\)-samples tests for \(K \ne 2\) scale under the transformation in ways completely analogous).
-\\
-\\
-Researcher \(A\) would test 
-\[H_0^A: h^A_1(t) = h^A_2(t), \forall t \le \tau,\]
-against 
-\[H_1^A = \lnot H_0^A,\]
-where \(h_j^A\) denotes the hazard function w.r.t the non-scaled random variable for time \(T\) in group \(j\) and \(\tau\) is the time of the last event.
-\\
-\\
-B poses the analogous hypothesis:
-\[H_0^B: h^B_1(t') = h^B_2(t'), \forall t' \le \tau'\]
-against
-\[H_1^B: \lnot H_0^B,\]
-where \(h^B_j\) denotes the hazard function in group \(j\) w.r.t. \(\log T\). Letting \(S_j^A\) and \(S_j^B\) denote the survival functions for \(T\) and \(\log T\) in group \(j\) respectively we see by monotonicity of \(x \mapsto \log x\):
-\[S_j^A(t) = \mathbb P(t \le T) = \mathbb P(\log t \le \log T) = \mathbb P(t' \le \log T) = S_j^B(t'),\]
-hence using \(h = -\frac{d}{dt} \log S(t)\) we find:
-\[h_j^A(t) = -\frac{d}{dt} \log S^A_j(t) = - \frac{d}{dt}\log S^B_j(t') = -\frac{d}{dt}t' \frac{d}{dt'}\log S_j^B(t') = \frac{1}{t} h_j^B(t'),\]
-so \[H_0^A \iff \{\frac{1}{t}h_1^B(t') = \frac{1}{t} h_2^B(t'), \forall t \le \tau \}\iff \{h_1^B(t') = h_2^B(t'), \forall t \le \tau\}\]
-\[\iff \{h_1(t') = h_2(t'), \forall t' \le \tau'\} \iff H_0^B,\]
-hence the null hypotheses are equivalent and so also are the alternative hypotheses.
-\\
-\\
-Assume the two researchers choose the same significance level and the same testing method. A K-samples test is based on the statistics
-\[Z_j(\tau) = \sum_{i=1}^DW_{ij}(t_i)\Big(\frac{d_{ij}}{Y_{ij}} - \frac{d_i}{Y_i} \Big),\]
-where \(Y_{ij}, d_{ij}\) denote the number of individuals at risk and the number of events at event time \(t_i\) respectively in group \(j\), \(Y_i, d_i\) denote corresponding quantities for the entire population and \(D\) denotes the total number of observed event times across groups. All commonly used tests take \(W_{ij} = Y_{ij}W\) (\cite{klein1997} pp.206). Note that \(Y_{ij}, d_{ij}, Y_i, d_i\) depend only on the ordering of observations, hence as \(x \mapsto \log x\) is strictly increasing, and the ordering is preserved, the factor \(Y_{ij}\big( \frac{d_{ij}}{Y_{ij}} - \frac{d_i}{Y_i} \big)\) is invariant under a log transform of time. Certainly we could choose a weight function \(W\) which is not invariant under the transformation and for such a choice the tests conducted by the two statisticians might not yield equivalent results, but for the most common choices of test, the log-rank and Gehan's test, we take weights 
-\[W(t_i) = \begin{cases} 
-1 \text{, log-rank} \\
-Y_i \text{ Gehan}    
-\end{cases},\]
-both which are invariant under the log transform. Many other possible weights described in (\cite{klein1997} pp.208) such as the weight \(\sqrt{Y_i}\) suggested by Tarone and Ware, \(\tilde S(t_i)\) for
-\[\tilde S(t) = \prod_{t_i \le t} \big(1- \frac{d_i}{Y_i + 1} \Big),\]
-as suggested by Kalbfleisch and Prentice and Peto and Peto, or the modification to the above taking weight \(\tilde S(t_i)Y_i/(Y_i + 1)\) as suggested by Anderson et al. are also invariant under the log transform. 
-\\
-\\
-An estimate for the variance of \(Z_j(\tau)\) is given by:
-\[\hat V(Z_j(\tau)) =\sum_{i=1}^DW(t_i)^2 \frac{Y_{ij}}{Y_i}\Big(1- \frac{Y_{ij}}{Y_i} \Big)\Big( \frac{Y_i - d_i}{Y_i - 1} \Big)d_i.\]
-(\cite{klein1997} 207). Per our above discussion, this quantity is also invariant under the log transformation, so long as the chosen weight function is. 
-\\
-\\
-The test statistic ultimately used for inference is in the 2-sample case
-\[Z = Z_j(\tau)^2/\hat V(Z_j(\tau)),\]
-hence for all the choices of weights discussed above, the two statisticians perform equivalent tests.
-
-
-\section*{Task 4: Survival by ECOG group stratified by sex}
-
-In Task 1, survival was compared across three ECOG performance
-status groups without adjusting for other patient characteristics.
-Here, we introduce sex as a second grouping variable to investigate
-whether the differences in survival across ECOG groups remain
-after accounting for sex.
-
-We divide the patients into two strata, female and male, retaining
-the same ECOG groups as in Task 1. The sample sizes, observed
-deaths and censoring proportions within each subgroup are presented
-in Table~\ref{tab:task4-censoring}.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Sample sizes, observed deaths and censored
-    observations by sex and ECOG group.}
-    \label{tab:task4-censoring}
-    \begin{tabular}{llrrrr}
-        \hline
-        Sex & ECOG & Sample size & Deaths & Censored & Censored (\%) \\
-        \hline
-        Female & 0  & 27 & 9  & 18 & 66.67 \\
-        Female & 1  & 42 & 28 & 14 & 33.33 \\
-        Female & 2+ & 21 & 16 & 5  & 23.81 \\
-        Male   & 0  & 36 & 28 & 8  & 22.22 \\
-        Male   & 1  & 72 & 55 & 17 & 23.61 \\
-        Male   & 2+ & 30 & 29 & 1  & 3.33  \\
-        \hline
-    \end{tabular}
-\end{table}
-
-\subsection*{Estimated survival probabilities}
-
-Unlike in Task 1, we use the Nelson--Aalen-based survival
-estimator (Breslow estimator) in this analysis. While the
-group sizes in Task 1 ranged from 51 to 114 patients,
-stratifying by sex reduces the subgroup sizes to between
-21 and 72 patients. Given these smaller sample sizes and the high degree of censoring,
-we consider the N-A-based estimator a reasonable choice
-based on its favourable small-sample properties discussed
-in \parencite{bohoris94} and the K-M estimator's bias at high censoring discussed in \parencite{ramadurai11}.
-
-The survival function is estimated as
-\[
-    \hat{S}(t) = \exp\left(-\hat{H}_{NA}(t)\right),
-\]
-where the Nelson--Aalen estimator of the cumulative hazard
-is given by
-\[
-    \hat{H}_{NA}(t) =
-    \sum_{t_i \leq t} \frac{d_i}{Y_i}.
-\]
-
-Here, $d_i$ denotes the number of observed deaths at event
-time $t_i$, and $Y_i$ denotes the number of patients at risk
-immediately before that time.
-
-As shown in Table~\ref{tab:task4-censoring}, the censoring
-proportions vary considerably across subgroups, ranging
-from 3.33\% to 66.67\%. In particular, the female ECOG 0
-subgroup has a relatively small sample size and a high
-proportion of censored observations. This motivates
-caution when interpreting the estimated survival
-probabilities, particularly towards the end of follow-up.
-
-All calculations and survival plots were produced using
-\texttt{PROC LIFETEST} in SAS. Confidence bands are omitted
-in accordance with the assignment instructions.
+Figure 5 compares survival in the three ECOG groups without accounting for patient's sex.
+ECOG 0 generally had the best survival, while ECOG 2 or above
+had the worst survival.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.94\linewidth]{task4_female.png}
-    \caption{Breslow survival estimates by ECOG group for
-    female patients. Follow-up time is measured in days.
-    Plus signs mark censored observations.}
-    \label{fig:task4-female}
+    \includegraphics[width=0.5\linewidth]{ha2_unadjusted.png}
+    \caption{Survival in three ECOG groups before accounting for sex. Each line shows the probability that a hypothetical patient with a given ECOG score survives up to a given time when accounting for ECOG group only. The blue line corresponds to patients with an ECOG score of 0, while red and green corresponds to patients with ECOG score of 1 or higher than 2 respectively.
+    }
 \end{figure}
 
-Figure~\ref{fig:task4-female} shows the estimated survival
-probabilities for female patients. The ECOG 0 group
-generally exhibits the highest estimated survival
-probabilities, followed by ECOG 1, while the ECOG 2+
-group experiences a more rapid decline in survival.
-
-For example, at approximately 400 days, the estimated
-survival probabilities are 0.63, 0.57 and 0.25 for
-ECOG 0, ECOG 1 and ECOG 2+, respectively. These approximate
-values, read from the survival curves, suggest that
-poorer performance status is associated with shorter
-survival among female patients.
-
-However, the high proportion of censored observations
-in the female ECOG 0 subgroup limits the information
-available for estimating survival, particularly at
-later follow-up times.
+Figure 6 shows probability of survival up to a given time when accounting for ECOG group and sex. Within each
+panel, we compare patients of the same sex but with different
+ECOG scores. The order stays the same: survival is highest in
+ECOG 0 and lowest in ECOG 2 or above. This means that sex alone
+does not explain the differences between the ECOG groups.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.94\linewidth]{task4_male.png}
-    \caption{Breslow survival estimates by ECOG group for
-    male patients. Follow-up time is measured in days.
-    Plus signs mark censored observations.}
-    \label{fig:task4-male}
+    \includegraphics[width=0.75\linewidth]{ha2_adjusted.png}
+    \caption{Survival after accounting for sex. Each line shows the probability that a hypothetical patient survives up to a given time when accounting for 
+    said patients sex and ECOG group. The left panel shows survival probabilities for female patients when accounting for ECOG score, and the right panel shows 
+    corresponding survival probabilities for male patients. The blue line corresponds to an ECOG score of 0, the red to an ECOG score of 1 and the green to an ECOG score of 2 or higher.}
 \end{figure}
 
-Figure~\ref{fig:task4-male} shows the estimated survival
-probabilities for male patients. A similar general
-pattern is observed, with the ECOG 0 group exhibiting
-higher survival probabilities and the ECOG 2+ group
-experiencing a more rapid decline in survival.
+These results show a link between ECOG group and survival, and that said link cannot be explained by accounting for other patient characteristics. The results do not show that a higher ECOG score is the direct cause of increasing risk of death, only that the association persists when accounting for the patient characteristics available to us. For instance, severity of illness may be the driving factor behind the association between heightened ECOG scores and increased risk of mortality. Our data includes no information on illness severity so such a conclusion can not be ruled out. 
 
-The general ordering of the survival curves is similar
-in both strata, suggesting that the association between
-ECOG performance status and survival is not restricted
-to one sex. However, this does not establish that the
-magnitude of the association is the same in both strata.
 
-The generally consistent direction of the survival
-differences across the two strata supports the use
-of a stratified log-rank test.
 
+\section*{Task 2: Ethical considerations}
+The manager's request to include only explanatory variables that reduce the observed survival differences between ECOG groups raises an ethical concern. Although investigating whether patient characteristics explain these differences is a legitimate objective, selecting variables solely to achieve a favourable outcome introduces bias and compromises the objectivity of the analysis.
 
-\subsection*{Hypothesis testing}
+According to Principle 5, *Avoiding Pre-empted Outcomes*, of the International Statistical Institute's Declaration on Professional Ethics (ISI, 2023, p. 7), attempts to establish a predetermined outcome of a statistical investigation should be rejected. Therefore, complying with the manager's request would contradict this ethical principle.
 
-As in Task 1, we employ the log-rank test to compare
-survival across the ECOG groups. The log-rank test is
-particularly powerful when hazard rates are proportional.
+Furthermore, Principle 1, *Pursuing Objectivity*, emphasizes that statisticians should select appropriate methods and present their findings openly, completely and transparently, even when the results contradict a preferred outcome.
 
-We prefer it over Gehan's test because we have no
-subject-matter reason to assign greater weight to
-differences occurring early in the follow-up period.
-Furthermore, the generally consistent direction of
-the survival differences across both strata motivates
-the use of the stratified log-rank test.
+In accordance with Principle 3, *Assessing Alternatives*, explanatory variables should be selected based on clinical relevance and statistical considerations, including multicollinearity, model assumptions and model adequacy. Alternative models should be evaluated impartially, regardless of whether they increase or decrease the observed survival differences.
 
-We retain the significance level $\alpha=0.05$ for
-the reasons discussed in the Data Presentation.
+Principle 8, *Maintaining Confidence in Statistics*, also emphasizes the importance of accurately communicating findings and their limitations. Selective variable inclusion and reporting could lead to misleading conclusions, negatively affect healthcare decisions and undermine public trust in statistical research.
 
+\subsection*{Response to the manager}
 
-\paragraph{Separate log-rank tests.}
+We understand your concern regarding the observed differences in survival. We can investigate whether these differences are partly explained by other patient characteristics, such as age, sex and performance status. However, deliberately selecting or excluding explanatory variables solely to obtain a more favourable result would violate our professional ethical responsibilities.
 
-As supplementary analyses, separate log-rank tests are
-performed within each sex. For each stratum
-$s \in \{F,M\}$, we test
+Instead, we will conduct an objective and statistically appropriate analysis, justify our methodological choices and report the findings honestly and transparently, regardless of the outcome. We will also communicate the uncertainty and limitations of our results, recognizing that observed associations do not necessarily imply causal relationships.
 
-\[
-H_{0,s}: h_{0,s}(t)=h_{1,s}(t)=h_{2+,s}(t)
-\]
-
-for all $t$ in the common follow-up period, against
-
-\[
-H_{1,s}: \lnot H_{0,s}.
-\]
-
-Here, $h_{j,s}(t)$ denotes the hazard function for
-ECOG group $j$ within sex $s$.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Results of separate log-rank tests by sex.}
-    \label{tab:task4-separate-tests}
-    \begin{tabular}{lrrr}
-        \hline
-        Sex & $\chi^2$ & DF & $p$-value \\
-        \hline
-        Female & 10.6090 & 2 & 0.0050 \\
-        Male   & 10.2431 & 2 & 0.0060 \\
-        \hline
-    \end{tabular}
-\end{table}
-
-As shown in Table~\ref{tab:task4-separate-tests}, both
-$p$-values are below the individual significance level
-of 0.05. We therefore reject the null hypothesis within
-both strata.
-
-There is statistically significant evidence that
-survival differs across ECOG groups for both female
-and male patients. These findings are consistent with
-the general patterns observed in the survival curves.
-
-These tests are supplementary analyses, and no
-adjustment for multiple testing was made.
-
-
-\paragraph{Stratified log-rank test.}
-
-To compare survival across ECOG groups while accounting
-for sex, we perform a stratified log-rank test as the
-primary hypothesis test for this task.
-
-We test
-
-\[
-H_0: h_{0,s}(t)=h_{1,s}(t)=h_{2+,s}(t),
-\quad s \in \{F,M\},
-\]
-
-for all $t$ in the common follow-up period within each
-stratum, against
-
-\[
-H_1: \lnot H_0.
-\]
-
-Thus, the null hypothesis states that the hazard
-functions are equal across the three ECOG groups
-within each sex. The alternative hypothesis states
-that at least one hazard function differs among
-the ECOG groups within at least one stratum.
-
-The stratified log-rank test combines the differences
-between observed and expected numbers of events
-across the two strata, while allowing the underlying
-hazard functions to differ between female and male
-patients.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Results of the stratified log-rank test.}
-    \label{tab:task4-stratified-test}
-    \begin{tabular}{lrrr}
-        \hline
-        Test & $\chi^2$ & DF & $p$-value \\
-        \hline
-        Stratified log-rank & 19.6992 & 2 & $<0.0001$ \\
-        \hline
-    \end{tabular}
-\end{table}
-
-As shown in Table~\ref{tab:task4-stratified-test},
-SAS gave $\chi^2=19.6992$ with 2 degrees of freedom
-and $p<0.0001$.
-
-Since the $p$-value is below the significance level
-$\alpha=0.05$, we reject $H_0$. There is statistically
-significant evidence that survival differs across
-the ECOG groups after accounting for sex.
-
-As in Task 1, the overall test does not establish
-which individual pairs of ECOG groups differ.
-
-
-\subsection*{Assumptions and limitations}
-
-The assumptions discussed in Task 1 also apply to
-the present analysis. These include random and
-independent samples, non-informative censoring,
-right-censored data, comparable survival probabilities
-for patients recruited at different times in the
-study, and sufficiently large samples for the
-asymptotic hypothesis tests.
-
-\paragraph{Random sampling and independence.}
-
-As discussed in the Data Presentation, detailed
-information about the patient selection procedure
-is unavailable. Therefore, the random sampling
-assumption cannot be verified. This may limit the
-generalizability of our findings to the wider
-population of lung cancer patients.
-
-Each patient contributes one observation and belongs
-to only one combination of sex and ECOG group.
-Independence between patients is considered reasonable,
-although it cannot be fully verified from the
-available data. Dependence between observations
-could affect the validity of the hypothesis tests.
-
-\paragraph{Non-informative censoring.}
-
-Non-informative censoring is assumed within each
-combination of sex and ECOG group.
-
-The censoring proportions presented in
-Table~\ref{tab:task4-censoring} differ considerably
-across subgroups. However, differences in censoring
-proportions alone do not establish a violation of
-the assumption.
-
-The reasons for censoring and the underlying survival
-times of censored patients are unknown. Therefore,
-we cannot determine whether patients who were censored
-had systematically different risks of death from
-patients who remained under observation within
-the same subgroup.
-
-If censoring were informative, the estimated survival
-probabilities could be biased and the hypothesis
-test results could be misleading.
-
-\paragraph{Right-censored data and recruitment times.}
-
-The data structure is consistent with right censoring,
-as patients for whom death was not observed are
-recorded as right-censored observations.
-
-As in Task 1, we assume that survival probabilities
-within each subgroup are comparable for patients
-recruited at different times during the study.
-However, individual recruitment dates are unavailable,
-so this assumption cannot be directly assessed.
-Changes in treatment practices or patient characteristics
-during recruitment could affect the survival comparisons.
-
-\paragraph{Large-sample approximation.}
-
-The log-rank test relies on an asymptotic chi-square
-approximation. Although the total sample consists of
-228 patients, stratification reduces the subgroup
-sizes to between 21 and 72 patients.
-
-In particular, only nine deaths are observed in the
-female ECOG 0 subgroup. Although all subgroups contain
-observed deaths, the relatively small numbers of events
-in some subgroups may affect the accuracy of the
-chi-square approximation.
-
-The results of the hypothesis tests, particularly
-the separate analyses, should therefore be interpreted
-with appropriate caution.
-
-\paragraph{Proportional hazards and consistency across strata.}
-
-The log-rank test has optimum power when the hazards
-are proportional, although proportional hazards
-are not required for the validity of the test under
-the null hypothesis.
-
-The survival curves exhibit a generally consistent
-ordering across both strata. However, visual inspection
-alone does not establish proportional hazards.
-Departures from proportional hazards could reduce
-the power of the log-rank test.
-
-Furthermore, stratified log-rank tests have good
-power when the differences between groups are in
-the same direction across strata. If the direction
-of the differences were reversed between strata,
-combining the information could reduce the power
-of the test.
-
-The general patterns observed in
-Figures~\ref{fig:task4-female} and
-\ref{fig:task4-male} support the choice of the
-stratified log-rank test.
-
-
-\subsection*{Conclusion}
-
-In Task 1, the unstratified log-rank test indicated
-statistically significant differences in survival
-across the ECOG groups
-($\chi^2=18.7503$, $p<0.0001$).
-
-After stratifying by sex, the differences remained
-statistically significant
-($\chi^2=19.6992$, $p<0.0001$).
-
-Furthermore, the separate survival curves and log-rank
-tests indicated differences in survival across ECOG
-groups within both the female and male strata.
-
-These findings suggest that the association between
-ECOG performance status and survival cannot be explained
-solely by differences in sex composition across the
-ECOG groups. Poorer performance status is generally
-associated with shorter survival in both strata.
-
-However, these results do not establish that sex has
-no effect on survival, that the magnitude of the
-association is identical across sexes, or that ECOG
-performance status has a causal effect on survival.
-Other patient characteristics have not been accounted
-for in this analysis.
-
-
-\printbibliography
-
+By following this approach, we aim to provide reliable evidence that supports informed healthcare decisions while maintaining scientific integrity and professional ethical standards.
 
 \section*{Appendix 1: SAS code}
+Following appendix contains commented SAS code for task 1. Comments explain the results given by each block. Graphical outputs of standardized score residuals for testing the proportional hazards assumption as well as Cox-Snell graph for assessing model fit is presented at the end of the appendix. For readability, the genralized \(R^2\) value of 1.12 is presented here as well as in a comment within the code. 
+
 \begin{verbatim}
-    /* Home Assignment 1 - Task 1
-   Group 13
-   NCCTG lung cancer data */
-/*We save all outputs to a file Outputs.rtf on the local branch*/
-
-
-options orientation=landscape /* Choose landscape or portrait */
-rightmargin = 0.5 cm /* Choose margins to fit your output */
-leftmargin = 1.5 cm;
-title 'Outputs';
-ods rtf file ="/home/u64647140/project1/Outputs.rtf";
-
-
-/* STEP 1: Import the data
-   The file contains comma-separated values,
-   even though its name ends in .xls. */
-
+    
 proc import
-    datafile="/home/u64647140/project1/reformated_data.csv"
-    out=work.lung_raw
+    datafile="/home/u64647140/project2/reformated_data.csv"
+    out=lung
     dbms=csv
     replace;
     getnames=yes;
     guessingrows=max;
 run;
 
-
-/* STEP 2: Create the three ECOG groups.
-   The reformatted data already has one row per patient.
-   Y = 0 means censored.
-   Y = 1 means death was observed. */
-data work.lung_task1;
-    set work.lung_raw;
+data lung;
+    set lung;
 
     length ecog_group $7;
 
@@ -676,163 +135,490 @@ data work.lung_task1;
           ecog_group = "ECOG group";
 run;
 
+/*Part 1, descriptive statistics*/
 
-/* STEP 3: Check the group sizes and outcomes */
-
-title "Patient counts by ECOG group and outcome";
-
-proc freq data=work.lung_task1;
-    tables ecog_group*Y / missing norow nocol nopercent;
+/*summary statistics for age by ecog group */
+proc means data = lung N Mean STD Q1 median Q3 min max;
+	var age;
+	class ecog_group;
 run;
 
-
+/*box plot for age by egog_croup */
+proc sgplot data = lung;
+	title "age by ecog group";
+	vbox age / category = ecog_group;
+run;
 title;
 
-/*STEP 4: produce censoring pattern plot using SAS examples code*/
-/*create censoring format */
-proc format;
-value cens /* Creating a format named “cens” */
-1='Not censored' /* Adjust the values to your censoring/event variable */
-0='Censored'
-other = 'Unknown';
+/*contingency table for sex by ecog_group, chi^2 test of independence*/
+proc freq data = lung;
+	table sex * ecog_group / norow nocol nopercent chisq;
+run;
+/*fails to reject H0 independence with pearson chi2 */
+
+/*Stacked bar chart for frequency of observations grouped by ecog group and stratified by sex*/
+proc sgplot data = lung;
+	vbar ecog_group / group = sex groupdisplay=stack;
 run;
 
-
-ods graphics / reset attrpriority=none;
-/* Need to override the built-in attributes in proc sgplot */
-
-proc sgplot data=work.lung_task1;
-styleattrs /* Without statement above these changes would have no effect */
-datasymbols=(plus circle)
-datacolors=(black red);
-scatter x=TIME y=ecog_group /group=Y jitter;
-xaxis label= "Survival times (days from study start)"; /*Adjust label*/
-yaxis integer label="ECOG group" min=-0.2 max=1.2; /*Adjust label*/
-/*"Integer" ensures that no tick marks are shown between the group values*/
-/*"min" and “max” adds some space below and above the symbols */
-format Y cens.; /* Format “cens.” is constructed in section 2.6 */
-label Y="00"x; /* Remove the label “censored” from x axis legend */
+/*summary statistics for physician-assesed karnofsky by ecog group */
+proc means data = lung N Mean STD Q1 median Q3 min max;
+	var karnoPH;
+	class ecog_group;
 run;
 
-/* TASK 1(i): Estimate and plot survival
-   Use Kaplan-Meier curves.
-   Show all three groups in one graph.
-   Include 95% Hall-Wellner confidence bands.
-
-   TASK 1(ii): Compare the groups
-   Use one overall log-rank test.
-   We will interpret it at significance level 0.05. */
-
-ods graphics on;
-
-/* Save the quartile estimates for Task 1(iii) and K-M estimates for plotting hazard function*/
-ods output Quartiles=work.task1_quartiles;
-
-title "Task 1(i): Survival by ECOG group";
-title2 "Task 1(ii): Overall log-rank test";
-
-proc lifetest data=work.lung_task1
-    method=km
-    alpha=0.05
-    alphaqt=0.05
-    conftype=loglog
-    plots=survival(cb=hw strata=overlay)
-    outsurv=survival_data;
-
-    /* Tell SAS which observations are censored */
-    time TIME*Y(0);
-
-    /* Estimate separate curves and compare the groups */
-    strata ecog_group / test=logrank;
-   
+/*box plot for physician-assesed karnofsky by egog_croup */
+proc sgplot data = lung;
+	title "physician-assesed karnofsky score by ecog group";
+	vbox karnoPH / category = ecog_group;
 run;
-
-title;
-title2;
-
-
-/* TASK 1(iii): Present median survival
-   Percent = 50 selects the median.
-   Show the median and its 95% confidence interval
-   for each group in one table. */
-
-title "Task 1(iii): Median survival by ECOG group";
-
-proc print data=work.task1_quartiles noobs label;
-    where Percent = 50;
-
-    var ecog_group Estimate LowerLimit UpperLimit;
-
-    label ecog_group = "ECOG group"
-          Estimate = "Median survival (days)"
-          LowerLimit = "Lower 95% confidence limit"
-          UpperLimit = "Upper 95% confidence limit";
-
-    format Estimate LowerLimit UpperLimit 8.0;
-run;
-
 title;
 
-/*Task 2: plot estimated cumulaitve hazards across groups
-
-/*Step 1: Create new column for cumulative hazard 
-for plotting purposes (want to show censored observations), duplicate this column for censored observations*/
-data Cumulative_hazards;
-	set survival_data;
-	Hazard = -log(SURVIVAL);
-	if _Censor_ = 1 then Hazard_censored = Hazard;
+/*summary statistics for patient-assesed karnofsky by ecog_group */ 
+proc means data = lung N Mean STD Q1 median Q3 min max;
+	var karnoPAT;
+	class ecog_group;
 run;
 
-/*Step 2: Plot cumulative Hazards. Mark censored observations with +*/
-proc sgplot data = cumulative_hazards;
-	step x = TIME y = Hazard / group = ecog_group lineattrs = (pattern = solid);
-	scatter x = TIME y = Hazard_censored / group = ecog_group markerattrs=(symbol = plus);
-	yaxis label = "Cumulative Hazard"; 
+/*box plot for patient-assesed karnosky by egog_croup */
+proc sgplot data = lung;
+	title "patient-assesed karnofsky score by ecog group";
+	vbox karnoPAT / category = ecog_group;
+run;
+title;
+
+
+/*After descriptive analysis, all potential covariates indicate association with grouping variable*/
+/*As of now, all are considered potential confounders.*/
+
+/*Part 2 We investigate relationships closer, in particular colinearity */
+
+/*Scatter for continuous covariates (we treat karnofsky scores as continuous) */
+
+/*scatter for age vs physician-assesed Karnofsky score*/
+proc sgplot data = lung;
+	title "scatter plot of age vs physician-assesed karnofsky score";
+	scatter x = age y = karnoPH/ jitter;
+	reg x = age y = KarnoPH; /*linear regression for relationship */
+	xaxis label="age (years)";
+	yaxis label="physician-assesed Karnofsky score";
+run;
+/*slight negative linear trend in plot
+
+/*scatter for age vs patient-assesed Karnofsky score*/
+proc sgplot data = lung;
+	title "scatter plot of age vs patient-assesed karnofsky score";
+	scatter x = age y = karnoPAT/ jitter;
+	reg x = age y = KarnoPAT; /*linear regression for relationship */
+	xaxis label="age (years)";
+	yaxis label="patient-assesed Karnofsky score";
+run;
+/*slight negative linear trend in plot*/
+
+/*scatter for patient vs physician assesed Karnofsky score*/
+proc sgplot data = lung;
+	title "scatter plot of patient vs patient-assesed karnofsky score";
+	scatter x = karnoPAT y = karnoPh/ jitter;
+	reg x = karnoPAT y = karnoPH; /*linear regression for relationship */
+	xaxis label="patient-assesed Karnofsky score (years)";
+	yaxis label="physician-assesed Karnofsky score";
+run;
+/*strong positive linear trend in plot*/
+
+/*Pearson correlation matrix*/
+ods trace on;
+ods select SpearmanCorr;
+proc corr data = lung pearson spearman;
+	var age karnoPAT karnoPH;
+run;
+/* rho = 0.51 for patient vs physician assesed karnofsky score. Others not worrying*/
+/*we keep this in mind for further analysis in case both karnofsky metrics selected to our model*/
+
+/*Part 3: investigate PH assumption by formal test for all univariate models*/
+
+/*Create explicit dummies for categorical potential covariates
+ treating ecog0 and female as baseline*/
+data lung;
+	set lung;
+	ecog1 = (ecog = 1);
+	ecog2p = (ecog in (2,3));
+	male = (sex = "M");
+run;
+
+/*test univarate PH for ecog group*/
+proc phreg data = lung;
+	model time * Y(0) = ecog1 lntEcog1 ecog2p lntEcog2p /ties = exact;
+	lntEcog1 = log(time)*ecog1;
+	lntEcog2p = log(time)*ecog2p;
+	test lntEcog1 = lntEcog2p = 0;
+run;
+	
+/*for test of PH, chi2 1.7803 p 0.4106, H_0:Ph not rejected at 5% level.
+Find no evidence to disprove assumption of proportional hazards */
+
+/*test univariate PH for age */
+proc phreg data = lung;
+	model time * Y(0) = age lntAge /ties = exact;
+	lntAge = log(time)*age;
+run;
+/*for test of PH, chi2 3.8140 p 0.0508, H_0 PH not rejected at 5% level (barely).
+Find no evidence to disprove assumption of proportional hazards.*/
+
+/*test univariat PH for sex */
+proc phreg data = lung;
+	model time * Y(0) = male lntMale /ties = exact;
+	lntMale = log(time)*male;
+run;
+/*for test of PH, chi2 2.4617 p 0.1166, H_0 of PH not rejected at 5% level.
+Find no evidence to disprove assumption of proportional hazards.*/
+
+/*test univariate PH for patient-assesed karnofsky score*/
+proc phreg data = lung;
+	model time * Y(0) = karnoPAT lntKarno / ties = exact;
+	lntKarno = log(time)*karnoPAT;
+run;
+/*for test of PH, chi2 0.8677 p 0.3516, H_0 of PH not rejected at 5% level.
+Find no evidence to disprove assumption of proportional hazards. */
+
+/*test univariate PH for physician-assessed karnofsky score */
+proc phreg data = lung;
+	model time * Y(0) = karnoPH lntKarno /ties = exact;
+	lntKarno = log(time)*karnoPH;
+run;
+/*for test of PH, chi2 2.6793 p 0.1017, H_0 of PH not rejected at 5% level.
+Find no evidence to disprove assumption of proportional hazards.
+
+/*Part 4: investigate functional form for continuous covariates */
+/*For this analysis we treat age and the two karnofsky metrics as continuous.*/
+/*We include ecog group in baseline model for this investigation */
+
+/*Martingale residual plot for age */
+
+proc phreg data=lung noprint;
+	class ecog_group(ref = "ECOG 0");
+	model time*Y(0)= ecog_group /ties=exact;
+	output out = martingale resmart=mgale;
+run;
+
+/*plot with range of smoothing 0.5, 0.6, 0.7 */
+proc loess data=martingale;
+	model mgale = age / smooth=0.5 0.6 0.7 direct; /* myvar = covariate of interest*/
+	label myvar = "Martingale residuals of age";
+	ods output OutputStatistics=martplot;
+run;
+/*no clear trends at any level of smoothing. No transformation needed */
+
+/*Martingal residual plot for patient-assessed karnofsky score */
+
+proc loess data=martingale;
+	model mgale = karnoPAT / smooth=0.5 0.6 0.7 direct; /* myvar = covariate of interest*/
+	label myvar = "Martingale residuals of patient-assessed karnofsky score";
+	ods output OutputStatistics=martplot;
+run;
+/*No clear trends at any level of smoothing. No transformation needed */
+
+/*Martingale residual plot for physsician-assesed karnofsky score */
+
+proc loess data=martingale;
+	model mgale = karnoPH / smooth=0.5 0.6 0.7 direct; /* myvar = covariate of interest*/
+	label myvar = "Martingale residuals of physsician-assesed karnofsky score";
+	ods output OutputStatistics=martplot;
+run;
+
+/*No clear trends at any level of smoothing. No transformation needed */
+
+/*Part 5, fit model.
+Model is selected by forwards selection ranking by AICc. baseline model includes only ecog group*/
+
+/*fit inital cox model */
+proc phreg data = lung;
+	class ecog_group(ref = "ECOG 0");
+	model  time*Y(0) = ecog_group /ties = exact;
+run;
+/*model converges */
+/*global test for all coeffs 0 LR chi2 17.2211, p 0.0002 rejected*/
+/*ecog_group significant. */
+/*for estimated parameters, only ecog_2 significantly different from baseline (chi^2 17.2657, p<0.0001)*/
+/*for ecog 1 (chi^2 3.6377	p 0.0565)  */
+/*AIC = 1448.933, n = 228, k = 2 so AICc = 1448.98633 */
+
+/*current model: ecog_group */
+
+/*fit model including age */
+proc phreg data = lung;
+	class ecog_group(ref = "ECOG 0");
+	model time * Y(0) = ecog_group age /ties = exact;
+run;
+/*Model converges */
+/*AIC 1449.566 > 1448.98633, so AICc increases. */
+/*local test for age coeff as 0: chi^2 1.3483 p 0.2456 failed to reject*/
+/*age is not added to model*/
+
+/*current model ecog_group*/
+/*current rejected age*/
+
+/*fit model including sex */
+proc phreg data = lung;
+	class ecog_group(ref = "ECOG 0");
+	model time * Y(0) = ecog_group male /ties = exact;
+run;
+/*model converges */
+/*AIC 1439.226 n = 228, k = 3 so AICc = 1439.333, decreases.*/
+/*local test for sex coeff as 0: chi^2 11.0896 p 0.0009 rejected*/
+/*sex included in model */
+
+/*current model ecog_group sex */
+/*current rejected age */
+
+/*fit model including physician assesed karnofsky score */
+
+proc phreg data = lung;
+	class ecog_group(ref = "ECOG 0");
+	model time * Y(0) = ecog_group male karnoPH /ties = exact;
+run;
+/*model converges*/
+/*AIC 1440.162 < AICc so AICc increases.*/
+/*local test for karnoPH coeff as 0: chi^2 1.0395 p0.3079 failed to reject */
+/*KarnoPH not included in model */
+
+/*current model ecog_group sex */
+/*current rejected age karnoPH
+
+/*fit model including patient assesed karnofsky score */
+proc phreg data = lung;
+	class ecog_group(ref = "ECOG 0");
+	model time * Y(0) = ecog_group male karnoPAT / ties = exact;
+run;
+/*AIC = 1439.492 < AICc so AICc increases compared to previous mode with AICc 1439.333*/
+/*local test for karnoPat coeff as 0: chi^2 1.7541	p 0.1854 failed to reject*/
+/*karnoPAT not included in model*/
+
+/*current model ecog_group sex */
+/*current rejected age karnoPAT karnoPH */
+
+/*test multiplicative interaction between covariates*/
+proc phreg data = lung;
+	class ecog_group(ref = "ECOG 0") sex(ref = "F");
+	model time * Y(0) = ecog_group male male*ecog_group / ties = exact;
+run;
+*/AIC = 1442.728 < AICc so AICc increases compared to previous model with AICc 1439.333*/
+	
+/*Potential confounding variable: sex.
+Investigate PH for sex and ecog when correcting for the other: */
+
+/*formal test of PH for ecog variable*/
+proc phreg data = lung;
+	class sex(ref="F");
+	model time * Y(0) = ecog1 lntEcog1 ecog2p lntEcog2p sex /ties = exact;
+	lntEcog1 = log(time)*ecog1;
+	lntEcog2p = log(time)*ecog2p;
+	test lntEcog1 = lntEcog2p = 0;
+run;
+
+/*test for H_0: PH yeilds chi2 2.8334 p 0.2425. H_0 not rejected at 5% significance level.
+Find no evidence against assumption of proportional hazards when correcting for sex*/
+
+
+/*formal test of PH for sex variable */
+proc phreg data = lung;
+	class ecog_group(ref = "ECOG 0");
+	model time *Y(0) = male lntMale ecog_group/ties = exact;
+	lntMale = log(time)*male;
+run;
+/*test for coeff of lntMale being zero yeilds chi2 2.3898 p 0.1221*/
+/*find no evidence to reject assumption of proportional hazards when correcting for ecog group*/ 
+
+/*Step 6
+
+/*Our data set is small enough that asses ph can be used. We preffer this method for assessing the assumption 
+of proportional hazards since it provides both a graphical check as well as a formal test.
+It is generally considered to perform well */
+
+proc phreg data = lung;
+	class ecog_group(ref = "ECOG 0") sex(ref = "F");
+	model time*Y(0) = ecog_group sex /ties = exact;
+	assess ph /resample;
+run;
+/*Observed paths look like brownian bridges for all covariates and
+do not noticibly stick out visually from simulated paths, indicating proportional
+hazards holds for all covariates. P values obtained from the formal tests are:
+p 0.5320 Ecog group 1
+p 0.1510 Ecog group 2
+p 0.2540 Sex */
+/*Both formal and graphical results indicate that the proportional 
+hazards assumption holds for all covariates */
+
+/*Our final model then models hazard rates dependent on ecog grouping with only sex as confounding
+variable */
+
+proc phreg data = lung;
+	class sex(ref="F") ecog_group(ref="ECOG 0");
+	model time*Y(0) = ecog_group sex /ties = exact risklimits= pl;
+run;
+/*calculate R^2. from printout LRT = 28.928, R^2 = 0.12. There is a weak moderate association 
+between the covariates and survival time.
+
+
+
+
+
+/*Extracurricular */
+
+/*results from arjas plot and cumulative hazards indicates a shift behaiviour of ecog 0 relative
+to others (in particual ecog 1 for early and late times respectively)
+We try to include an indicator for weather time is "late" or "early" in model. Check #events
+previous to and after some cutout */
+proc sql;
+	select ecog_group, count(time) from lung
+	where Y = 1 and time >= 300
+	group by ecog_group;
+quit;  
+/*300 seems a reasonable cutoff in terms of data:
+prior have 16 events in ecog0, 51 in ecog1, 34 in ecog2+
+post have 21 events in ecog 0, 32 in ecog2, 11 in ecog2+*/
+
+/*Introduce time dependent covariate as a step function. */
+
+data lung_time_dep;
+	set lung;
+	
+	/*time dependent covariate for individual experiencing event 
+	or censored previous to time 300 */
+	if time <= 300 then do;
+		t_start = 0;
+		t_stop = time;
+		Y_t = Y;
+		Z_t = 0;
+	end;
+	else do;
+		/*value on first interval [0,300] for individual with time recorded larger than 300*/
+		t_start = 0;
+		t_stop = 300;
+		Y_t = 0;
+		Z_t = 0;
+		
+		t_start = 300;
+		t_stop = time;
+		Y_t = Y;
+		Z_t = 1;
+	end;
+	tEcog1 = Z_t * ecog1;
+	tEcog2p = Z_t * ecog2p;
+run;
+
+proc phreg data=lung_time_dep;
+    class sex(ref="F");
+
+    model (t_start, t_stop)*Y_t(0) =
+        ecog1
+        ecog2p
+        tEcog1
+        tEcog2p
+        sex
+        / ties=exact;
 run;
 
 
-/*Task 4:
+/*Copy bellow into project2 if Teerth does not do his part */
 
-/* Step 1 : Check censoring within each ECOG group by sex */
+/*Step 7: investigate model fit in terms of generalized R^2 and Cox-Snell residuals */
 
-proc freq data=work.lung_task1;
-    tables sex*ecog_group*Y / nocol nopercent;
+
+/*Save log survival for future plotting of cox-snell residuals*/
+proc phreg data = lung;
+	class ecog_group(ref = "ECOG 0") sex(ref="F");
+	model time * Y(0) = ecog_group sex /ties = exact risklimits=pl;
+	output out = coxsnell LOGSURV = h;
+run;
+/*Calculate R^2: from printout LRT = 28.928, R^2 = 0.12. There is a weak to moderate association 
+between the covariates and survival time.*/
+
+/* Calculate cumulative hazards based on the Cox model, i.e. adjusting for
+covariate values */
+data coxsnell; set coxsnell;
+	r=-h;
+run;
+
+/* Nelson-Aalen estimates based on r */
+proc lifetest data=coxsnell nelson plots=none;
+	time r*Y(0);
+	ods output ProductLimitEstimates=figure;
+run;
+
+proc sort data=figure;
+	by r;
+run;
+proc sgplot data = figure noautolegend;
+	step x=r y=CumHaz;
+	series x=r y=r;
+	xaxis label = 'Residual';
+	yaxis label = 'Estimated Cumulative Hazard Rates';
+	title "Cox-Snell residuals to check the overall fit of the model";
+run;
+/*Model fits data reasonably well in terms of cox snell residuals. Only clear diviation from
+45-degree line in right hand side of plot where variance is large. */
+
+
+/*Estimated survival curves */
+
+/*for ease of formatting, redefine ecog group numerically as 0:ECOG 0, 1:ECOG 1, 2: ECOG 2+ */
+
+data lung;
+	set lung;
+	if ecog_group = "ECOG 0" then ecog_num = 0;
+	else if ecog_group = "ECOG 1" then ecog_num = 1;
+	else ecog_num = 2;
 run;
 
 
-
-/* Step 2 : Sort the dataset by sex */
-
-proc sort data=work.lung_task1;
-    by sex;
+data inrisks;
+	format sex $1.; /*need to explicitly set format of sex variable to match that of lung set */
+	input ecog_num sex $1. label & $27.;
+	datalines;
+	0 F ECOG group: 0, Sex: female
+	0 M ECOG group: 0, Sex: male
+	1 F ECOG group: 1, Sex: female
+	1 M ECOG group: 1, Sex: male
+	2 F ECOG group: 2+, Sex: female
+	2 M ECOG group: 2+, Sex: male
+	;
 run;
 
-
-
-/* Step 3: Nelson-Aalen survival curves within each sex */
-
-proc lifetest data=work.lung_task1
-  nelson method =breslow
-  plots=survival(strata=overlay);
-  by sex;
-  time TIME*Y(0);
-  strata ecog_group / test=logrank;
-run;  
-  
-  
-  
-  
-
-/* Step 4 : Stratified log-rank test */
-
-proc lifetest data=work.lung_task1 plots=none;
-    time TIME*Y(0);
-    strata sex / group=ecog_group test=logrank;
+proc phreg data=lung plots(overlay)=survival;
+	class sex(ref='F') ecog_num(ref='0');
+	model time*Y(0)=ecog_num sex/ties=exact;
+	baseline covariates=inrisks /rowid = label;
 run;
 
-ods rtf close;
 \end{verbatim}
+\begin{figure}
+    \centering
+    \includegraphics[width=0.85\linewidth]{score_ecog1.png}
+    \caption{Standardized score residuals plot for assessing proportional hazards in ECOG group 1. Visually the observations look like a Brownian bridge sample path, with no clear deviations from generated paths. The P value of the formal test is \(0.51\) indicating that the null hypothesis of proportional hazards cannot be rejected at the 5\% level. (The formal test should be interpreted with some care here, since really a joint test is needed for both non-baseline levels of the variable).}
+    \label{fig:placeholder}
+\end{figure}
 
-\section*{Appendix 2: Use of generative AI}
-Generative AI (ChatGPT) was used when formatting references in BibLaTex.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.85\linewidth]{score_ecog2p.png}
+    \caption{Standardized score residuals plot for assessing proportional hazards for ECOG group 2+. Visually the observations look like a Brownian bridge sample path, with no clear deviations from generated paths. The P value of the formal test is \(0.17\) indicating that the null hypothesis of proportional hazards cannot be rejected at the 5\% level. (The formal test should be interpreted with some care here, since really a joint test is needed for both non-baseline levels of the variable).}
+    \label{fig:placeholder}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.85\linewidth]{score_male.png}
+    \caption{Standardized score residuals plot for assessing proportional hazards in sex. Visually the observations look like a Brownian bridge sample path, with no clear deviations from generated paths. The P value of the formal test is \(0.27\) indicating that the null hypothesis of proportional hazards cannot be rejected at the 5\% level}
+    \label{fig:placeholder}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.85\linewidth]{cox-snell.png}
+    \caption{Cox-Snell plot for investigating model fit. The model seems to fit data reasonably well, with the only clear deviations from the 45 degree line occurring in the right hand side where variance is large.}
+    \label{fig:placeholder}
+\end{figure}
+\newpage
+\section*{Appendix 2: Declaration of use of generative AI}
+We declare no use of generative AI.
 \end{document}
