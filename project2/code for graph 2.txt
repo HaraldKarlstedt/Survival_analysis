@@ -1,0 +1,43 @@
+
+/* Patients for the curves */
+data patients;
+    length ecog_group $7 sex $1;
+    infile datalines dlm=',';
+    input ecog_group :$7. sex :$1.;
+    datalines;
+ECOG 0,F
+ECOG 1,F
+ECOG 2+,F
+ECOG 0,M
+ECOG 1,M
+ECOG 2+,M
+;
+run;
+
+/* Calculate survival */
+ods select all;
+ods graphics on;
+
+proc phreg data=lung noprint;
+    class ecog_group(ref='ECOG 0') sex(ref='F') / param=ref;
+    model TIME*Y(0)=ecog_group sex / ties=exact;
+    baseline covariates=patients out=adjusted
+        survival=survival;
+run;
+
+proc sort data=adjusted;
+    by sex ecog_group TIME;
+run;
+
+/* Draw the graph */
+title 'Survival for hypothetical women and men in each activity group';
+
+proc sgpanel data=adjusted;
+    panelby sex / columns=2 novarname;
+    step x=TIME y=survival / group=ecog_group;
+    colaxis label='Follow-up (days)';
+    rowaxis label='Probability of surviving beyond this time'
+        min=0 max=1;
+run;
+
+title;
